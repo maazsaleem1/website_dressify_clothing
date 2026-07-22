@@ -37,6 +37,13 @@
     }
 }
 
+@media (prefers-reduced-motion: reduce) {
+    .pcard {
+        opacity: 1;
+        animation: none;
+    }
+}
+
 .pcard-media {
     position: relative;
     aspect-ratio: 3 / 4;
@@ -345,36 +352,108 @@
 }
 
 @media (hover: none) {
+    /* Footer already has Add to bag — keep the image clean on phones */
     .pcard-media-actions {
-        opacity: 1;
-        transform: none;
+        display: none;
     }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 768px) {
     .pcard {
         max-width: none;
+        border-width: 1px;
+    }
+
+    .pcard:hover {
+        box-shadow: none;
+    }
+
+    .pcard-badge {
+        top: 0.45rem;
+        left: 0.45rem;
+        font-size: 0.55rem;
+        letter-spacing: 0.1em;
+        padding: 0.28rem 0.4rem;
+    }
+
+    .pcard-stock {
+        top: 0.45rem;
+        right: 0.45rem;
+        font-size: 0.55rem;
+        letter-spacing: 0.08em;
+        padding: 0.28rem 0.4rem;
+    }
+
+    .pcard-body {
+        gap: 0.35rem;
+        padding: 0.7rem 0.65rem 0.75rem;
+    }
+
+    .pcard-sizes {
+        display: none;
     }
 
     .pcard-name {
-        font-size: 0.88rem;
-    }
-
-    .pcard-price {
-        font-size: 1.05rem;
-    }
-
-    .pcard-bag-btn {
-        padding: 0.4rem 0.55rem;
-        font-size: 0.6rem;
+        font-size: 0.78rem;
+        font-weight: 500;
+        line-height: 1.3;
+        letter-spacing: 0;
     }
 
     .pcard-footer {
         flex-direction: column;
         align-items: stretch;
+        gap: 0.5rem;
+        margin-top: 0.2rem;
+    }
+
+    .pcard-price-row {
+        gap: 0.35rem;
+    }
+
+    .pcard-price {
+        font-size: 0.98rem;
+    }
+
+    .pcard-price--was {
+        font-size: 0.7rem;
     }
 
     .pcard-bag-btn {
         width: 100%;
+        min-height: 40px;
+        padding: 0.5rem 0.65rem;
+        font-size: 0.62rem;
+        letter-spacing: 0.1em;
+    }
+
+    .pcard-bag-btn:hover:not(:disabled) {
+        transform: none;
+    }
+}
+
+@media (max-width: 480px) {
+    .pcard-media {
+        aspect-ratio: 3 / 4;
+    }
+
+    .pcard-body {
+        padding: 0.6rem 0.55rem 0.7rem;
+        gap: 0.3rem;
+    }
+
+    .pcard-name {
+        font-size: 0.74rem;
+        -webkit-line-clamp: 2;
+    }
+
+    .pcard-price {
+        font-size: 0.92rem;
+    }
+
+    .pcard-bag-btn {
+        min-height: 38px;
+        font-size: 0.58rem;
+        padding: 0.45rem 0.5rem;
     }
 }
