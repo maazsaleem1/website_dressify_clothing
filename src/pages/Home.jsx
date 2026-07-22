@@ -4,185 +4,169 @@ import { collection, getDocs, limit, query, orderBy } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import HomepageSlider from '../components/HomepageSlider';
 import ProductSkeleton from '../components/ProductSkeleton';
-import LazyImage from '../components/LazyImage';
+import ProductCard from '../components/ProductCard';
+import { useCart } from '../contexts/CartContext';
+import { useCartDrawer } from '../contexts/CartDrawerContext';
+import { useToast } from '../contexts/ToastContext';
 import './Home.css';
+
+function formatCategoryName(name = '') {
+    return String(name)
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 function Home() {
     const [featuredProducts, setFeaturedProducts] = useState([]);
+    const [categories, setCategories] = useState([]);
     const [loading, setLoading] = useState(true);
+    const [addingId, setAddingId] = useState(null);
+    const { addToCart } = useCart();
+    const { openCartDrawer } = useCartDrawer();
+    const { success: showSuccess, error: showError } = useToast();
 
     useEffect(() => {
-        const fetchFeaturedProducts = async () => {
+        const fetchData = async () => {
             try {
-                const inventoryCollection = collection(db, 'inventory');
-                const q = query(inventoryCollection, orderBy('createdAt', 'desc'), limit(20));
-                const snapshot = await getDocs(q);
-                let products = snapshot.docs.map(doc => ({
+                const [inventorySnap, categoriesSnap] = await Promise.all([
+                    getDocs(query(collection(db, 'inventory'), orderBy('createdAt', 'desc'), limit(20))),
+                    getDocs(collection(db, 'categories'))
+                ]);
+
+                let products = inventorySnap.docs.map((doc) => ({
                     id: doc.id,
                     ...doc.data()
                 }));
 
-                // Filter only online products that are not hidden, and limit to 8
-                // Only show products where onlineStatus === true (explicitly set to true)
                 products = products
-                    .filter(product => {
-                        // Check if product is online - must be explicitly true
+                    .filter((product) => {
                         const isOnline = product.onlineStatus === true;
-
-                        // Check if product is hidden
                         const status = (product.status || '').toLowerCase();
                         const isHidden = status === 'hidden' || status === 'hide';
-
-                        // Also check for a dedicated hidden field
                         const hasHiddenField = product.hidden === true || product.hide === true;
-
                         return isOnline && !isHidden && !hasHiddenField;
                     })
                     .slice(0, 8);
 
+                const cats = categoriesSnap.docs
+                    .map((doc) => ({ id: doc.id, ...doc.data() }))
+                    .filter((c) => c.name)
+                    .slice(0, 6);
+
                 setFeaturedProducts(products);
+                setCategories(cats);
             } catch (error) {
-                console.error('Error fetching featured products:', error);
+                console.error('Error fetching home data:', error);
             } finally {
                 setLoading(false);
             }
         };
 
-        fetchFeaturedProducts();
+        fetchData();
     }, []);
 
-    const formatCurrency = (value) => {
-        if (!value) return 'N/A';
-        return `Rs. ${parseFloat(value).toLocaleString()}`;
+    const getDefaultSize = (product) => {
+        if (product.sizes && Array.isArray(product.sizes) && product.sizes.length > 0) {
+            const first = product.sizes[0];
+            return typeof first === 'object' && first.size ? first.size : first;
+        }
+        return 'M';
     };
 
-    const getProductPrice = (product) => {
-        return product.onlinePrice || product.sellingPrice;
+    const handleQuickAdd = async (e, product) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (addingId) return;
+        setAddingId(product.id);
+        try {
+            const result = await addToCart(product, getDefaultSize(product), 1);
+            if (result.success) {
+                showSuccess(`${product.productName || 'Product'} added to bag`);
+                openCartDrawer();
+            } else {
+                showError(result.error || 'Could not add to bag');
+            }
+        } catch {
+            showError('Could not add to bag');
+        } finally {
+            setAddingId(null);
+        }
     };
 
-    if (loading) {
-        return (
-            <div className="home-container">
-                <HomepageSlider />
-                <section className="brand-slogan-section">
-                    <h2 className="brand-slogan-logo">Dressify</h2>
-                    <p className="brand-slogan-tagline">Moments To Memories</p>
-                    <p className="brand-slogan-text">When spring begins, normal days turn into something more.</p>
-                    <Link to="/products?category=men" className="brand-slogan-cta">SHOP MEN</Link>
-                </section>
-                <section className="new-arrivals-section">
-                    <div className="products-grid">
-                        <ProductSkeleton count={8} />
-                    </div>
-                </section>
-            </div>
-        );
-    }
+    const categoryCardClass = (index) => {
+        const styles = ['dept-card--a', 'dept-card--b', 'dept-card--c', 'dept-card--d', 'dept-card--e', 'dept-card--f'];
+        return styles[index % styles.length];
+    };
 
     return (
         <div className="home-container">
-            {/* Firebase-Driven Homepage Slider */}
             <HomepageSlider />
 
-            {/* Brand Slogan Section - after banner */}
-            <section className="brand-slogan-section">
-                <h2 className="brand-slogan-logo">Dressify</h2>
-                <p className="brand-slogan-tagline">Moments To Memories</p>
-                <p className="brand-slogan-text">When spring begins, normal days turn into something more.</p>
-                <Link to="/products?category=men" className="brand-slogan-cta">SHOP MEN</Link>
+            <section className="dept-section" aria-label="Shop by category">
+                <div className="dept-heading">
+                    <p className="dept-eyebrow">Men&apos;s collection</p>
+                    <h2 className="dept-title">Shop by category</h2>
+                </div>
+                <div className="dept-grid">
+                    {categories.length > 0 ? (
+                        categories.map((cat, index) => (
+                            <Link
+                                key={cat.id}
+                                to={`/products?category=${encodeURIComponent(cat.id)}`}
+                                className={`dept-card ${cat.imageUrl ? 'dept-card--custom' : categoryCardClass(index)}`}
+                                style={
+                                    cat.imageUrl
+                                        ? {
+                                              backgroundImage: `linear-gradient(145deg, rgba(20, 20, 20, 0.2), rgba(20, 20, 20, 0.45)), url(${cat.imageUrl})`,
+                                          }
+                                        : undefined
+                                }
+                            >
+                                <span className="dept-card-label">{formatCategoryName(cat.name)}</span>
+                                <span className="dept-card-cta">Shop now →</span>
+                            </Link>
+                        ))
+                    ) : (
+                        <>
+                            <Link to="/products?filter=new" className="dept-card dept-card--a">
+                                <span className="dept-card-label">New arrivals</span>
+                                <span className="dept-card-cta">Shop now →</span>
+                            </Link>
+                            <Link to="/products" className="dept-card dept-card--b">
+                                <span className="dept-card-label">All products</span>
+                                <span className="dept-card-cta">Shop now →</span>
+                            </Link>
+                        </>
+                    )}
+                </div>
             </section>
 
-            {/* Products under slogan */}
             <section className="new-arrivals-section">
-                {featuredProducts.length === 0 ? (
+                <div className="section-heading">
+                    <h2 className="section-title-large">New arrivals</h2>
+                    <Link to="/products?filter=new" className="section-link">View all</Link>
+                </div>
+
+                {loading ? (
+                    <div className="products-grid home-products-grid">
+                        <ProductSkeleton count={8} />
+                    </div>
+                ) : featuredProducts.length === 0 ? (
                     <div className="no-products">No products available at the moment.</div>
                 ) : (
-                    <div className="products-grid">
-                        {featuredProducts.map((product) => {
-                            // Get primary image - use imageUrl first, fallback to productImages[0]
-                            const primaryImage = product.imageUrl && product.imageUrl.trim() !== ''
-                                ? product.imageUrl
-                                : (product.productImages && Array.isArray(product.productImages) && product.productImages.length > 0
-                                    ? product.productImages[0]
-                                    : null);
-
-                            // Get hover image (second image from productImages array if available)
-                            const hoverImage = product.productImages && Array.isArray(product.productImages) && product.productImages.length > 1
-                                ? product.productImages[1]
-                                : (product.productImages && Array.isArray(product.productImages) && product.productImages.length > 0 && primaryImage !== product.productImages[0]
-                                    ? product.productImages[0]
-                                    : null);
-
-                            // Check for "New" or "Sale" badges
-                            const productTag = (product.tag || product.status || '').toLowerCase();
-                            const isNew = productTag === 'new' || product.isNew === true || product.new === true;
-                            const onlinePrice = product.onlinePrice || product.sellingPrice;
-                            const originalPrice = product.onlinePrice ? product.sellingPrice : product.costPerUnit;
-                            const isSale = productTag === 'sale' || product.isSale === true || product.sale === true ||
-                                (originalPrice && onlinePrice && parseFloat(originalPrice) > parseFloat(onlinePrice));
-                            const showBadge = isSale ? 'sale' : (isNew ? 'new' : null);
-
-                            return (
-                                <Link key={product.id} to={`/products/${product.id}`} className="product-card">
-                                    <div className="product-image-container">
-                                        {primaryImage ? (
-                                            <>
-                                                <LazyImage
-                                                    src={primaryImage}
-                                                    alt={product.productName}
-                                                    className="product-image"
-                                                />
-                                                {hoverImage && hoverImage !== primaryImage && (
-                                                    <LazyImage
-                                                        src={hoverImage}
-                                                        alt={`${product.productName} - View 2`}
-                                                        className="product-image-secondary"
-                                                    />
-                                                )}
-                                            </>
-                                        ) : (
-                                            <div className="product-image-placeholder">
-                                                <span>No Image</span>
-                                            </div>
-                                        )}
-                                        {showBadge && (
-                                            <span className={`product-badge ${showBadge}-badge`}>
-                                                {showBadge === 'sale' ? 'Sale' : 'New'}
-                                            </span>
-                                        )}
-                                    </div>
-                                    <div className="product-info">
-                                        <h3 className="product-name">
-                                            {product.productName || 'Unnamed Product'}
-                                            {product.sku && (
-                                                <span className="product-sku-inline"> - {product.sku}</span>
-                                            )}
-                                        </h3>
-                                        <div className="product-price">
-                                            {isSale && originalPrice && onlinePrice && parseFloat(originalPrice) > parseFloat(onlinePrice) ? (
-                                                <div className="price-with-was-now">
-                                                    <span className="was-price">Was {formatCurrency(originalPrice)}</span>
-                                                    <span className="now-price">Now {formatCurrency(onlinePrice)}</span>
-                                                </div>
-                                            ) : getProductPrice(product) ? (
-                                                <span className="price">{formatCurrency(getProductPrice(product))}</span>
-                                            ) : (
-                                                <span className="price">Price on request</span>
-                                            )}
-                                        </div>
-                                        <div className="product-stock">
-                                            {product.quantity !== undefined ? (
-                                                <span className={`stock ${product.quantity <= (product.lowStockThreshold || 10) ? 'low' : 'available'}`}>
-                                                    {product.quantity} in stock
-                                                </span>
-                                            ) : (
-                                                <span className="stock">Check availability</span>
-                                            )}
-                                        </div>
-                                    </div>
-                                </Link>
-                            );
-                        })}
+                    <div className="products-grid home-products-grid">
+                        {featuredProducts.map((product) => (
+                            <ProductCard
+                                key={product.id}
+                                product={product}
+                                showQuickAdd
+                                quickAddLoading={addingId === product.id}
+                                onQuickAdd={handleQuickAdd}
+                            />
+                        ))}
                     </div>
                 )}
             </section>
@@ -191,4 +175,3 @@ function Home() {
 }
 
 export default Home;
-

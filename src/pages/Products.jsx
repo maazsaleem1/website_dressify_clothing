@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { collection, getDocs, query, orderBy } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { useCart } from '../contexts/CartContext';
@@ -8,6 +8,7 @@ import { useToast } from '../contexts/ToastContext';
 import ProductSkeleton from '../components/ProductSkeleton';
 import ErrorState from '../components/ErrorState';
 import EmptyState from '../components/EmptyState';
+import ProductCard from '../components/ProductCard';
 import './Products.css';
 
 function Products() {
@@ -109,11 +110,41 @@ function Products() {
                     });
                 }
 
-                // Filter by category if provided
+                // Filter by category / department if provided
                 if (category) {
-                    productsList = productsList.filter(product =>
-                        product.categoryId === category
-                    );
+                    const catKey = category.toLowerCase();
+                    const isDept = catKey === 'men' || catKey === 'women';
+                    productsList = productsList.filter((product) => {
+                        if (!isDept) {
+                            return (
+                                product.categoryId === category ||
+                                String(product.categoryId || '').toLowerCase() === catKey
+                            );
+                        }
+                        const haystack = [
+                            product.categoryId,
+                            product.category,
+                            product.categoryName,
+                            product.gender,
+                            product.tag,
+                            product.productName,
+                            product.description
+                        ]
+                            .filter(Boolean)
+                            .join(' ')
+                            .toLowerCase();
+                        if (catKey === 'men') {
+                            return (
+                                /\bmen\b|\bmens\b|\bman\b|\bmale\b/.test(haystack) &&
+                                !/\bwomen\b|\bwomens\b|\bfemale\b/.test(haystack)
+                            ) || product.categoryId === 'men' || product.gender === 'men';
+                        }
+                        return (
+                            /\bwomen\b|\bwomens\b|\bwoman\b|\bfemale\b/.test(haystack) ||
+                            product.categoryId === 'women' ||
+                            product.gender === 'women'
+                        );
+                    });
                 }
 
                 // Filter by brand if provided
@@ -181,19 +212,6 @@ function Products() {
         }
     }, [loading, error, products.length, category, brand, searchQuery, productIds, productId, filter, navigate]);
 
-    const formatCurrency = (value) => {
-        if (!value) return 'N/A';
-        return `Rs. ${parseFloat(value).toLocaleString()}`;
-    };
-
-    const calculateDiscount = (cost, selling) => {
-        if (!cost || !selling) return 0;
-        const costNum = parseFloat(cost);
-        const sellingNum = parseFloat(selling);
-        if (costNum <= sellingNum) return 0;
-        return Math.round(((costNum - sellingNum) / costNum) * 100);
-    };
-
     const getSizes = (product) => {
         if (product.sizes && Array.isArray(product.sizes)) {
             return product.sizes
@@ -239,11 +257,11 @@ function Products() {
                         <div className="products-header-pegador">
                             <div className="products-header-left">
                                 <h1 className="page-title-pegador">
-                                    MOMENTS TO MEMORIES <span className="page-title-pipe">|</span> <span className="page-title-category">—</span>
+                                    Moments to memories <span className="page-title-pipe">·</span> <span className="page-title-category">Shop</span>
                                 </h1>
                             </div>
                         </div>
-                        <div className="products-grid products-grid-pegador">
+                        <div className="products-grid products-grid-shop">
                             <ProductSkeleton count={8} />
                         </div>
                     </div>
@@ -299,18 +317,19 @@ function Products() {
                     <div className="products-header-pegador">
                         <div className="products-header-left">
                             <h1 className="page-title-pegador">
-                                MOMENTS TO MEMORIES
-                                <span className="page-title-pipe"> | </span>
+                                Moments to memories
+                                <span className="page-title-pipe"> · </span>
                                 <span className="page-title-category">
-                                    {productIds ? 'COLLECTION' :
-                                        productId ? 'PRODUCT' :
-                                            searchQuery ? searchQuery.toUpperCase() :
-                                                filter === 'low-stock' ? 'LOW STOCK' :
-                                                    filter === 'new' ? 'NEW ARRIVALS' :
-                                                        category === 'men' ? 'MEN' :
-                                                            category === 'women' ? 'WOMEN' :
-                                                                brand ? (brand.toUpperCase()) :
-                                                                    'ALL PRODUCTS'}
+                                    {productIds ? 'Collection' :
+                                        productId ? 'Product' :
+                                            searchQuery ? searchQuery :
+                                                filter === 'low-stock' ? 'Low stock' :
+                                                    filter === 'new' ? 'New arrivals' :
+                                                        category === 'men' ? 'Men' :
+                                                            category === 'women' ? 'Women' :
+                                                                brand ? brand :
+                                                                    category ? category :
+                                                                        'All products'}
                                 </span>
                             </h1>
                             {!loading && (
@@ -355,70 +374,16 @@ function Products() {
                             icon={searchQuery ? '🔍' : '📦'}
                         />
                     ) : (
-                        <div className="products-grid products-grid-pegador">
-                            {products.map((product) => {
-                                const onlinePrice = product.onlinePrice || product.sellingPrice;
-                                const originalPrice = product.onlinePrice ? product.sellingPrice : product.costPerUnit;
-                                const discount = calculateDiscount(originalPrice, onlinePrice);
-
-                                const productTag = (product.tag || product.status || '').toLowerCase();
-                                const isNew = productTag === 'new' || product.isNew === true || product.new === true;
-                                const isSale = productTag === 'sale' || product.isSale === true || product.sale === true || discount > 0;
-                                const showBadge = isSale ? 'sale' : (isNew ? 'new' : null);
-
-                                const primaryImage = product.imageUrl && product.imageUrl.trim() !== ''
-                                    ? product.imageUrl
-                                    : (product.productImages && Array.isArray(product.productImages) && product.productImages.length > 0
-                                        ? product.productImages[0]
-                                        : null);
-
-                                const hoverImage = product.productImages && Array.isArray(product.productImages) && product.productImages.length > 1
-                                    ? product.productImages[1]
-                                    : (product.productImages && Array.isArray(product.productImages) && product.productImages.length > 0 && primaryImage !== product.productImages[0]
-                                        ? product.productImages[0]
-                                        : null);
-
-                                return (
-                                    <Link key={product.id} to={`/products/${product.id}`} className="product-card product-card-pegador">
-                                        <div className="product-image-container">
-                                            {primaryImage ? (
-                                                <>
-                                                    <img src={primaryImage} alt={product.productName} className="product-image" />
-                                                    {hoverImage && hoverImage !== primaryImage && (
-                                                        <img src={hoverImage} alt="" className="product-image-secondary" />
-                                                    )}
-                                                </>
-                                            ) : (
-                                                <div className="product-image-placeholder">
-                                                    <span>No Image</span>
-                                                </div>
-                                            )}
-                                            {showBadge && (
-                                                <span className={`product-badge product-badge-pegador ${showBadge}-badge`}>
-                                                    {showBadge === 'sale' ? 'Sale' : 'New'}
-                                                </span>
-                                            )}
-                                            <button
-                                                type="button"
-                                                className="product-quick-add"
-                                                aria-label="Add to cart"
-                                                onClick={(e) => handleQuickAdd(e, product)}
-                                                disabled={addingId === product.id}
-                                            >
-                                                {addingId === product.id ? '…' : '+'}
-                                            </button>
-                                        </div>
-                                        <div className="product-info product-info-pegador">
-                                            <h3 className="product-name product-name-pegador">
-                                                {product.productName || 'Unnamed Product'}
-                                            </h3>
-                                            <p className="product-price product-price-pegador">
-                                                {onlinePrice ? formatCurrency(onlinePrice) : 'Price on request'}
-                                            </p>
-                                        </div>
-                                    </Link>
-                                );
-                            })}
+                        <div className="products-grid products-grid-shop">
+                            {products.map((product) => (
+                                <ProductCard
+                                    key={product.id}
+                                    product={product}
+                                    showQuickAdd
+                                    quickAddLoading={addingId === product.id}
+                                    onQuickAdd={handleQuickAdd}
+                                />
+                            ))}
                         </div>
                     )}
                 </div>

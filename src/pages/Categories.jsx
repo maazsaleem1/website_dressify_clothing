@@ -49,7 +49,7 @@ function Categories() {
 
     return (
         <div className="categories-container">
-            <h1 className="page-title">Categories & Brands</h1>
+            <h1 className="page-title">Shop by category</h1>
 
             <div className="categories-section">
                 <h2 className="section-title">Categories</h2>
@@ -57,15 +57,14 @@ function Categories() {
                     <div className="no-items">No categories found.</div>
                 ) : (
                     <div className="items-grid">
-                        {categories.map((category) => (
+                                {categories.map((category) => (
                             <div key={category.id} className="category-card">
                                 <h3 className="category-name">{category.name || category.id}</h3>
-                                <p className="category-id">ID: {category.id}</p>
                                 {category.description && (
                                     <p className="category-description">{category.description}</p>
                                 )}
                                 <Link to={`/products?category=${category.id}`} className="view-link">
-                                    View Products →
+                                    View products
                                 </Link>
                             </div>
                         ))}
@@ -82,12 +81,11 @@ function Categories() {
                         {brands.map((brand) => (
                             <div key={brand.id} className="brand-card">
                                 <h3 className="brand-name">{brand.name || brand.id}</h3>
-                                <p className="brand-id">ID: {brand.id}</p>
                                 {brand.description && (
                                     <p className="brand-description">{brand.description}</p>
                                 )}
                                 <Link to={`/products?brand=${brand.id}`} className="view-link">
-                                    View Products →
+                                    View products
                                 </Link>
                             </div>
                         ))}

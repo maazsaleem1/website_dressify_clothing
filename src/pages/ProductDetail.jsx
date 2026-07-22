@@ -243,7 +243,7 @@ function ProductDetail() {
                 </div>
 
                 <div className="product-info-section">
-                    <h1 className="product-title">{(product.productName || 'Unnamed Product').toUpperCase()}</h1>
+                    <h1 className="product-title">{product.productName || 'Unnamed Product'}</h1>
 
                     {product.sku && (
                         <div className="product-code">{product.sku}</div>

@@ -1,94 +1,141 @@
 import { useState, useEffect } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { collection, getDocs } from 'firebase/firestore';
+import { db } from '../firebase/config';
 import { useCart } from '../contexts/CartContext';
 import { CartDrawerContext } from '../contexts/CartDrawerContext';
 import SearchModal from './SearchModal';
 import CartDrawer from './CartDrawer';
 import './Layout.css';
 
+function formatCategoryName(name = '') {
+    return String(name)
+        .replace(/([a-z])([A-Z])/g, '$1 $2')
+        .replace(/[_-]+/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function Layout({ children }) {
     const [drawerOpen, setDrawerOpen] = useState(false);
     const [cartDrawerOpen, setCartDrawerOpen] = useState(false);
     const [showScrollTop, setShowScrollTop] = useState(false);
+    const [headerScrolled, setHeaderScrolled] = useState(false);
     const [searchOpen, setSearchOpen] = useState(false);
+    const [categories, setCategories] = useState([]);
+    const [newsletterDone, setNewsletterDone] = useState(false);
     const location = useLocation();
     const [searchParams] = useSearchParams();
     const filter = searchParams.get('filter');
+    const categoryParam = searchParams.get('category');
     const { cartCount } = useCart();
 
     useEffect(() => {
         const handleScroll = () => {
             setShowScrollTop(window.scrollY > 300);
+            setHeaderScrolled(window.scrollY > 24);
         };
-        window.addEventListener('scroll', handleScroll);
+        window.addEventListener('scroll', handleScroll, { passive: true });
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
-    const isHome = location.pathname === '/';
-    const showHeader = !isHome;
+    useEffect(() => {
+        const fetchCategories = async () => {
+            try {
+                const snapshot = await getDocs(collection(db, 'categories'));
+                const list = snapshot.docs
+                    .map((doc) => ({ id: doc.id, ...doc.data() }))
+                    .filter((c) => c.name);
+                setCategories(list);
+            } catch (error) {
+                console.error('Error fetching nav categories:', error);
+            }
+        };
+        fetchCategories();
+    }, []);
 
-    const toggleDrawer = () => {
-        setDrawerOpen(!drawerOpen);
-    };
-
-    const closeDrawer = () => {
+    useEffect(() => {
         setDrawerOpen(false);
-    };
+    }, [location.pathname, location.search]);
 
-    const isActive = (path) => {
-        return location.pathname === path;
-    };
+    const showHeader = true;
+
+    const closeDrawer = () => setDrawerOpen(false);
+
+    const isActive = (path) => location.pathname === path;
 
     const cartDrawerValue = {
         openCartDrawer: () => setCartDrawerOpen(true),
-        closeCartDrawer: () => setCartDrawerOpen(false)
+        closeCartDrawer: () => setCartDrawerOpen(false),
+        openSearch: () => setSearchOpen(true),
+        closeSearch: () => setSearchOpen(false)
+    };
+
+    const handleNewsletter = (e) => {
+        e.preventDefault();
+        setNewsletterDone(true);
     };
 
     return (
         <CartDrawerContext.Provider value={cartDrawerValue}>
             <div className="layout">
-                {/* Top Bar + Header (hidden only on homepage) */}
                 {showHeader && (
                     <>
                         <div className="top-bar">
                             <div className="top-bar-content top-bar-single">
-                                <span className="top-bar-text">FREE SHIPPING ON ORDERS OVER RS. 2,999</span>
+                                <span className="top-bar-text">Free shipping on orders over Rs. 2,999</span>
                             </div>
                         </div>
 
-                        <header className="header">
+                        <header className={`header ${headerScrolled ? 'header--scrolled' : ''}`}>
                             <div className="header-content">
-                                <button
-                                    className="search-button"
-                                    aria-label="Search"
-                                    onClick={() => setSearchOpen(true)}
-                                >
-                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                        <circle cx="11" cy="11" r="8"></circle>
-                                        <path d="m21 21-4.35-4.35"></path>
-                                    </svg>
-                                </button>
+                                <div className="header-left">
+                                    <button
+                                        type="button"
+                                        className="menu-button"
+                                        aria-label="Open menu"
+                                        onClick={() => setDrawerOpen(true)}
+                                    >
+                                        <span className="hamburger" />
+                                        <span className="hamburger" />
+                                        <span className="hamburger" />
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        className="search-button"
+                                        aria-label="Search"
+                                        onClick={() => setSearchOpen(true)}
+                                    >
+                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                            <circle cx="11" cy="11" r="8" />
+                                            <path d="m21 21-4.35-4.35" />
+                                        </svg>
+                                    </button>
+                                </div>
 
                                 <Link to="/" className="logo">
                                     <h1>DRESSIFY</h1>
                                 </Link>
 
                                 <div className="header-icons">
-                                    <button className="icon-button" aria-label="Account">
+                                    <button type="button" className="icon-button" aria-label="Account" disabled title="Coming soon">
                                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-                                            <circle cx="12" cy="7" r="4"></circle>
+                                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                            <circle cx="12" cy="7" r="4" />
                                         </svg>
                                     </button>
                                     <button
+                                        type="button"
                                         className="icon-button cart-button"
                                         aria-label="Shopping Cart"
                                         onClick={() => setCartDrawerOpen(true)}
                                     >
                                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                                            <circle cx="9" cy="21" r="1"></circle>
-                                            <circle cx="20" cy="21" r="1"></circle>
-                                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+                                            <circle cx="9" cy="21" r="1" />
+                                            <circle cx="20" cy="21" r="1" />
+                                            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" />
                                         </svg>
                                         {cartCount > 0 && (
                                             <span className="cart-count">{cartCount}</span>
@@ -97,111 +144,162 @@ function Layout({ children }) {
                                 </div>
                             </div>
 
-                            <nav className="header-nav-menu">
-                                <Link to="/products?filter=new" className={isActive('/products') && filter === 'new' ? 'active' : ''}>NEW SP '26 COLLECTION</Link>
-                                <Link to="/products?category=men" className={isActive('/products') ? 'active' : ''}>MEN</Link>
+                            <nav className="header-nav-menu" aria-label="Primary">
+                                <Link
+                                    to="/products?filter=new"
+                                    className={isActive('/products') && filter === 'new' ? 'active' : ''}
+                                >
+                                    New
+                                </Link>
+                                {categories.slice(0, 4).map((cat) => (
+                                    <Link
+                                        key={cat.id}
+                                        to={`/products?category=${encodeURIComponent(cat.id)}`}
+                                        className={categoryParam === cat.id ? 'active' : ''}
+                                    >
+                                        {formatCategoryName(cat.name)}
+                                    </Link>
+                                ))}
+                                <Link
+                                    to="/products"
+                                    className={isActive('/products') && !filter && !categoryParam ? 'active' : ''}
+                                >
+                                    Shop all
+                                </Link>
                             </nav>
                         </header>
                     </>
                 )}
 
-                {/* Cart drawer (left slider) - opens when cart icon is clicked */}
+                <SearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
                 <CartDrawer isOpen={cartDrawerOpen} onClose={() => setCartDrawerOpen(false)} />
 
-                {/* Drawer Overlay */}
                 {drawerOpen && (
-                    <div className="drawer-overlay" onClick={closeDrawer}></div>
+                    <div className="drawer-overlay" onClick={closeDrawer} aria-hidden="true" />
                 )}
 
-                {/* Sidebar Drawer */}
-                <aside className={`drawer ${drawerOpen ? 'open' : ''}`}>
+                <aside className={`drawer ${drawerOpen ? 'open' : ''}`} aria-hidden={!drawerOpen}>
                     <div className="drawer-header">
-                        <h2>Menu</h2>
-                        <button className="close-button" onClick={closeDrawer} aria-label="Close menu">
+                        <h2>Shop</h2>
+                        <button type="button" className="close-button" onClick={closeDrawer} aria-label="Close menu">
                             ×
                         </button>
                     </div>
 
                     <nav className="drawer-nav">
-                        <Link to="/" className={`drawer-link ${isActive('/') ? 'active' : ''}`} onClick={closeDrawer}>
-                            <span>🏠</span> Home
+                        <div className="drawer-section-title">Men&apos;s wear</div>
+                        <Link
+                            to="/products"
+                            className={`drawer-link drawer-link--lg ${isActive('/products') && !filter && !categoryParam ? 'active' : ''}`}
+                            onClick={closeDrawer}
+                        >
+                            Shop all
                         </Link>
-                        <Link to="/products" className={`drawer-link ${isActive('/products') ? 'active' : ''}`} onClick={closeDrawer}>
-                            <span>🛍️</span> All Products
+                        <Link
+                            to="/products?filter=new"
+                            className={`drawer-link drawer-link--lg ${filter === 'new' ? 'active' : ''}`}
+                            onClick={closeDrawer}
+                        >
+                            New arrivals
                         </Link>
-                        <Link to="/categories" className={`drawer-link ${isActive('/categories') ? 'active' : ''}`} onClick={closeDrawer}>
-                            <span>📂</span> Categories
-                        </Link>
-                        <div className="drawer-divider"></div>
-                        <div className="drawer-section-title">Quick Links</div>
-                        <Link to="/products?filter=low-stock" className="drawer-link" onClick={closeDrawer}>
-                            <span>⚠️</span> Low Stock Items
-                        </Link>
-                        <Link to="/products?filter=new" className="drawer-link" onClick={closeDrawer}>
-                            <span>🆕</span> New Arrivals
-                        </Link>
+
+                        {categories.length > 0 && (
+                            <>
+                                <div className="drawer-divider" />
+                                <div className="drawer-section-title">Categories</div>
+                                {categories.map((cat) => (
+                                    <Link
+                                        key={cat.id}
+                                        to={`/products?category=${encodeURIComponent(cat.id)}`}
+                                        className={`drawer-link ${categoryParam === cat.id ? 'active' : ''}`}
+                                        onClick={closeDrawer}
+                                    >
+                                        {formatCategoryName(cat.name)}
+                                    </Link>
+                                ))}
+                            </>
+                        )}
+
+                        <div className="drawer-divider" />
+                        <div className="drawer-section-title">Help</div>
+                        <button
+                            type="button"
+                            className="drawer-link drawer-link-button"
+                            onClick={() => {
+                                closeDrawer();
+                                setSearchOpen(true);
+                            }}
+                        >
+                            Search
+                        </button>
+                        <Link to="/about" className="drawer-link" onClick={closeDrawer}>About</Link>
+                        <Link to="/contact" className="drawer-link" onClick={closeDrawer}>Contact</Link>
+                        <Link to="/faqs" className="drawer-link" onClick={closeDrawer}>FAQs</Link>
+                        <Link to="/shipping" className="drawer-link" onClick={closeDrawer}>Shipping</Link>
                     </nav>
                 </aside>
 
-                {/* Main Content */}
                 <main className="main-content">
                     {children}
                 </main>
 
-                {/* Footer */}
                 <footer className="footer">
-                    <div className="footer-blur-section"></div>
                     <div className="footer-content">
                         <div className="footer-columns">
                             <div className="footer-column">
-                                <h3 className="footer-column-title">OUR COMPANY</h3>
+                                <h3 className="footer-column-title">Our company</h3>
                                 <ul className="footer-links">
-                                    <li><Link to="/about">ABOUT US</Link></li>
-                                    <li><Link to="/contact">CONTACT US</Link></li>
-                                    <li><Link to="/blogs">BLOGS</Link></li>
-                                    <li><Link to="/faqs">FAQS</Link></li>
-                                    <li><Link to="/terms">TERMS OF SERVICE</Link></li>
+                                    <li><Link to="/about">About us</Link></li>
+                                    <li><Link to="/contact">Contact us</Link></li>
+                                    <li><Link to="/blogs">Blogs</Link></li>
+                                    <li><Link to="/faqs">FAQs</Link></li>
+                                    <li><Link to="/terms">Terms of service</Link></li>
                                 </ul>
                             </div>
 
                             <div className="footer-column">
-                                <h3 className="footer-column-title">POLICIES</h3>
+                                <h3 className="footer-column-title">Policies</h3>
                                 <ul className="footer-links">
-                                    <li><Link to="/shipping">SHIPPING & HANDLING</Link></li>
-                                    <li><Link to="/exchange">EXCHANGE POLICY</Link></li>
-                                    <li><Link to="/privacy">PRIVACY POLICY</Link></li>
+                                    <li><Link to="/shipping">Shipping &amp; handling</Link></li>
+                                    <li><Link to="/exchange">Exchange policy</Link></li>
+                                    <li><Link to="/privacy">Privacy policy</Link></li>
                                 </ul>
                             </div>
 
                             <div className="footer-column">
-                                <h3 className="footer-column-title">GET IN TOUCH</h3>
+                                <h3 className="footer-column-title">Get in touch</h3>
                                 <ul className="footer-contact">
-                                    <li>• PHONE</li>
-                                    <li>+92 3343092263</li>
-                                    <li>• EMAIL</li>
-                                    <li>support@dressify.com</li>
+                                    <li className="footer-contact-label">Phone</li>
+                                    <li><a href="tel:+923343092263">+92 334 3092263</a></li>
+                                    <li className="footer-contact-label">Email</li>
+                                    <li><a href="mailto:support@dressify.com">support@dressify.com</a></li>
                                 </ul>
                             </div>
 
                             <div className="footer-column">
-                                <h3 className="footer-column-title">NEWSLETTER</h3>
-                                <form className="newsletter-form" onSubmit={(e) => { e.preventDefault(); alert('Thank you for subscribing!'); }}>
-                                    <input
-                                        type="email"
-                                        placeholder="Your email"
-                                        className="newsletter-input"
-                                        required
-                                    />
-                                    <button type="submit" className="newsletter-button">SUBSCRIBE</button>
-                                </form>
+                                <h3 className="footer-column-title">Newsletter</h3>
+                                {newsletterDone ? (
+                                    <p className="newsletter-success">Thanks — you&apos;re on the list.</p>
+                                ) : (
+                                    <form className="newsletter-form" onSubmit={handleNewsletter}>
+                                        <input
+                                            type="email"
+                                            placeholder="Your email"
+                                            className="newsletter-input"
+                                            required
+                                            aria-label="Email for newsletter"
+                                        />
+                                        <button type="submit" className="newsletter-button">Subscribe</button>
+                                    </form>
+                                )}
                                 <div className="footer-social">
-                                    <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="footer-social-icon">
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                    <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="footer-social-icon" aria-label="Facebook">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                                             <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
                                         </svg>
                                     </a>
-                                    <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="footer-social-icon">
-                                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                    <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="footer-social-icon" aria-label="Instagram">
+                                        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                                             <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
                                         </svg>
                                     </a>
@@ -211,14 +309,15 @@ function Layout({ children }) {
 
                         <div className="footer-bottom">
                             <p className="footer-copyright">
-                                Copyright © 2025, Dressify Clothing. All rights reserved. See our <Link to="/terms">terms of use</Link> and <Link to="/privacy">privacy notice</Link>.
+                                Copyright © {new Date().getFullYear()} Dressify Clothing. All rights reserved.
+                                {' '}<Link to="/terms">Terms</Link> · <Link to="/privacy">Privacy</Link>
                             </p>
-                            <p className="footer-powered">Powered by Dressify</p>
+                            <p className="footer-powered">Dressify</p>
                         </div>
                     </div>
 
-                    {/* Scroll to Top Button */}
                     <button
+                        type="button"
                         className={`scroll-to-top ${showScrollTop ? 'visible' : ''}`}
                         onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                         aria-label="Scroll to top"
@@ -229,7 +328,6 @@ function Layout({ children }) {
                     </button>
                 </footer>
 
-                {/* Floating WhatsApp Button */}
                 <a
                     href="https://wa.me/923343092263"
                     target="_blank"
@@ -247,4 +345,3 @@ function Layout({ children }) {
 }
 
 export default Layout;
-

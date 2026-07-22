@@ -12,6 +12,9 @@ import Contact from './pages/Contact';
 import Blogs from './pages/Blogs';
 import FAQs from './pages/FAQs';
 import Terms from './pages/Terms';
+import Shipping from './pages/Shipping';
+import Exchange from './pages/Exchange';
+import Privacy from './pages/Privacy';
 import './App.css';
 
 function App() {
@@ -30,6 +33,9 @@ function App() {
         <Route path="/blogs" element={<Blogs />} />
         <Route path="/faqs" element={<FAQs />} />
         <Route path="/terms" element={<Terms />} />
+        <Route path="/shipping" element={<Shipping />} />
+        <Route path="/exchange" element={<Exchange />} />
+        <Route path="/privacy" element={<Privacy />} />
       </Routes>
     </Layout>
   );
