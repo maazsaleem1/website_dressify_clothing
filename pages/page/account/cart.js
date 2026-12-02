@@ -1,14 +1,10 @@
-import React from 'react';
-import CommonLayout from '../../../components/shop/common-layout';
-import CartPage from './common/cart-page';
+import { useEffect } from "react";
+import { useRouter } from "next/router";
 
-
-const Wishliat = () => {
-    return (
-        <CommonLayout parent="home" title="cart">
-            <CartPage />
-        </CommonLayout>
-    )
+export default function LegacyCartRedirect() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace("/cart");
+  }, [router]);
+  return null;
 }
-
-export default Wishliat;

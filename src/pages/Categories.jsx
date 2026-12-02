@@ -57,7 +57,7 @@ function Categories() {
                     <div className="no-items">No categories found.</div>
                 ) : (
                     <div className="items-grid">
-                                {categories.map((category) => (
+                        {categories.map((category) => (
                             <div key={category.id} className="category-card">
                                 <h3 className="category-name">{category.name || category.id}</h3>
                                 {category.description && (

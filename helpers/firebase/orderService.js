@@ -1,71 +1,113 @@
-import { collection, addDoc, Timestamp } from "firebase/firestore";
-import { db } from "../../firebase/config";
+/**
+ * Website checkout → POS public orders API (Mongo).
+ * Firebase orders collection is no longer used.
+ */
+import { createPosOrder } from "../pos/pos-api";
+import { productImage } from "../../components/dressify/format";
 
-const generateOrderNumber = () => {
-  const timestamp = Date.now();
-  const random = Math.floor(Math.random() * 1000);
-  return `ORD-${timestamp}-${random}`;
+const mapPaymentMethod = (method) => {
+  const m = String(method || "").toLowerCase();
+  if (m.includes("easy")) return "EasyPaisa";
+  if (m === "cod" || m.includes("cash")) return "COD";
+  return method || "COD";
 };
 
-export const createOrder = async (cartItems, customerInfo, paymentInfo, costs = {}) => {
+/**
+ * @param {Array} cartItems
+ * @param {object} customerInfo
+ * @param {object} paymentInfo
+ * @param {{ shipping?: number, tax?: number, total?: number }} [costs]
+ */
+export const createOrder = async (
+  cartItems,
+  customerInfo,
+  paymentInfo,
+  costs = {}
+) => {
   try {
-    const ordersCollection = collection(db, "orders");
-    const subtotal = cartItems.reduce(
-      (sum, item) =>
-        sum +
-        parseFloat(item.unitPrice || 0) * parseInt(item.quantity || item.qty || 0, 10),
+    const items = (cartItems || []).map((item) => {
+      const quantity = parseInt(item.quantity || item.qty || 1, 10) || 1;
+      const unitPrice = parseFloat(item.unitPrice || item.price || 0) || 0;
+      return {
+        productId: String(item.inventoryId || item.id || ""),
+        productName: item.productName || item.title || "Product",
+        size: item.size || "One Size",
+        color: item.color || item.selectedColor || "",
+        quantity,
+        unitPrice,
+        imageUrl: item.imageUrl || productImage(item) || "",
+      };
+    });
+
+    if (!items.length) {
+      return { success: false, error: "Cart is empty" };
+    }
+    if (items.some((i) => !i.productId)) {
+      return { success: false, error: "Cart items missing product id" };
+    }
+
+    const email = String(customerInfo?.email || "").trim();
+    if (!email) {
+      return { success: false, error: "Customer email is required" };
+    }
+
+    const subtotal = items.reduce(
+      (sum, i) => sum + i.unitPrice * i.quantity,
       0
     );
     const shipping = parseFloat(costs.shipping ?? 249) || 0;
     const tax = parseFloat(costs.tax ?? 0) || 0;
+    const totalAmount =
+      parseFloat(costs.total) || subtotal + shipping + tax;
 
-    const orderData = {
-      orderNumber: generateOrderNumber(),
-      customerId: customerInfo.customerId || null,
+    const shippingAddress =
+      customerInfo.address ||
+      [
+        customerInfo.shipping?.fullAddress,
+        customerInfo.shipping?.city,
+        customerInfo.shipping?.state,
+        customerInfo.shipping?.postalCode
+          ? `Postal Code: ${customerInfo.shipping.postalCode}`
+          : null,
+        customerInfo.shipping?.country,
+      ]
+        .filter(Boolean)
+        .join(", ");
+
+    const payload = {
       customer: {
         name: customerInfo.name || "",
-        email: customerInfo.email || "",
+        email,
         phone: customerInfo.phone || "",
       },
-      items: cartItems.map((item) => ({
-        productName: item.productName || item.title,
-        sku: item.sku || "",
-        size: item.size || "One Size",
-        quantity: item.quantity || item.qty || 1,
-        unitPrice: item.unitPrice || item.total / (item.qty || 1) || 0,
-        imageUrl: item.imageUrl || item.images?.[0]?.src || "",
-        inventoryId: item.inventoryId || item.id,
-      })),
-      totalAmount: subtotal + shipping + tax,
+      shippingAddress: shippingAddress || "",
+      paymentMethod: mapPaymentMethod(paymentInfo?.method),
+      items,
       subtotal,
       shipping,
       tax,
-      paymentMethod: paymentInfo.method || "Cash on Delivery",
-      paymentStatus: paymentInfo.status || "Pending",
-      status: "Pending",
-      shippingAddress: customerInfo.address || "",
-      shippingDetails: customerInfo.shipping || null,
-      trackingNumber: null,
+      totalAmount,
+      sendEmail: true,
       notes: customerInfo.notes || "",
-      orderDate: Timestamp.now(),
-      createdAt: Timestamp.now(),
-      updatedAt: Timestamp.now(),
     };
 
-    const docRef = await addDoc(ordersCollection, orderData);
+    const data = await createPosOrder(payload);
+    const order = data.order || data.data || data;
 
     return {
       success: true,
       data: {
-        id: docRef.id,
-        ...orderData,
+        id: order.id || order._id || "",
+        orderNumber: order.orderNumber || "",
+        status: order.status || "Pending",
+        ...order,
       },
     };
   } catch (error) {
-    console.error("Error creating order:", error);
+    console.error("Error creating POS order:", error);
     return {
       success: false,
-      error: error.message,
+      error: error.message || "Failed to place order",
     };
   }
 };

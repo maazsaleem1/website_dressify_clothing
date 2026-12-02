@@ -13,7 +13,7 @@ import { getDefaultSize, getUnitPrice } from "../firebase/mapProduct";
 const mapFirestoreItemToUi = (item) => {
   const unitPrice = parseFloat(item.unitPrice || 0);
   const qty = parseInt(item.quantity || 0, 10);
-  const imageUrl = item.imageUrl || "/assets/images/product-placeholder.jpg";
+  const imageUrl = item.imageUrl || "/assets/images/product-placeholder.svg";
 
   return {
     id: item.inventoryId,
@@ -23,6 +23,7 @@ const mapFirestoreItemToUi = (item) => {
     productName: item.productName,
     sku: item.sku || "",
     size: item.size,
+    color: item.color || "",
     qty,
     quantity: qty,
     price: unitPrice,
@@ -179,6 +180,7 @@ const CartProvider = (props) => {
       ...item,
       unitPrice: item.unitPrice || getUnitPrice(item),
       quantity: item.qty || item.quantity,
+      color: item.color || item.selectedColor || "",
     }));
 
   return (

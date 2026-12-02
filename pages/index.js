@@ -1,64 +1,92 @@
-import React from "react";
-import Banner from "./layouts/Fashion/Components/Banner";
-import CollectionBanner from "./layouts/Fashion/Components/Collection-Banner";
-import TopCollection from "../components/common/Collections/Collection3";
-import Parallax from "./layouts/Fashion/Components/Parallax";
-import SpecialProducts from "../components/common/Collections/TabCollection1";
-import ServiceLayout from "../components/common/Service/service1";
-import HeaderOne from "../components/headers/header-one";
-import { Product4 } from "../services/script";
-import Helmet from "react-helmet";
-import MasterFooter from "../components/footers/common/MasterFooter";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import ProductCard from "../components/dressify/ProductCard";
+import {
+  fetchInventory,
+  fetchProductTypes,
+} from "../helpers/firebase/inventoryService";
 
-const Fashion = () => {
+export default function HomePage() {
+  const [products, setProducts] = useState([]);
+  const [productTypes, setProductTypes] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      setLoading(true);
+      const [inv, types] = await Promise.all([
+        fetchInventory({ limit: 15 }),
+        fetchProductTypes(),
+      ]);
+      if (!mounted) return;
+      setProducts(inv.data || []);
+      setProductTypes((types.data || []).slice(0, 10));
+      setLoading(false);
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
   return (
-    <>
-      <Helmet>
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <link
-          rel="icon"
-          type="image/x-icon"
-          href={"/assets/images/favicon/1.png"}
-        />
-        <title>Dressify - Clothing Store</title>
-      </Helmet>
-      <HeaderOne logoName={"logo.png"} topClass="top-header" />
-      <Banner />
-      <CollectionBanner />
-      <TopCollection
-        noTitle="null"
-        backImage={false}
-        type="fashion"
-        title="top collection"
-        subtitle="special offer"
-        productSlider={Product4}
-        designClass="section-b-space ratio_asos"
-        noSlider={false}
-        cartClass="cart-info cart-wrap"
-      />
-      <Parallax />
-      <SpecialProducts
-        type="fashion"
-        backImage={false}
-        productSlider={Product4}
-        line={true}
-        title="title1 section-t-space"
-        inner="title-inner1"
-        designClass="section-b-space ratio_asos"
-        noSlider={true}
-        cartClass="cart-info cart-wrap"
-      />
-      <ServiceLayout sectionClass="border-section small-section" />
-      <MasterFooter
-        footerClass={`footer-light`}
-        footerLayOut={"light-layout upper-footer"}
-        footerSection={"small-section border-section border-top-0"}
-        belowSection={"section-b-space light-layout"}
-        newLatter={true}
-        logoName={"logo.png"}
-      />
-    </>
-  );
-};
+    <section className="df-section">
+      <div className="df-container">
+        <div className="df-intro">
+          <h1>New season essentials</h1>
+          <p>
+            Clean fits, everyday staples, and fresh drops — curated for Dressify.
+          </p>
+        </div>
 
-export default Fashion;
+        {productTypes.length > 0 ? (
+          <nav className="df-cats" aria-label="Product types">
+            <Link href="/shop">All</Link>
+            {productTypes.map((t) => (
+              <Link
+                key={t.value}
+                href={`/shop?type=${encodeURIComponent(t.value)}`}
+              >
+                {t.label}
+              </Link>
+            ))}
+          </nav>
+        ) : (
+          <div style={{ height: "1.5rem" }} />
+        )}
+
+        <div className="df-section-head">
+          <h2>New in</h2>
+          <Link href="/shop">View all</Link>
+        </div>
+
+        {loading ? (
+          <div className="df-grid df-skeleton-grid">
+            {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
+              <div key={i} className="df-skel" />
+            ))}
+          </div>
+        ) : products.length === 0 ? (
+          <div className="df-empty">
+            <div className="df-empty-box">
+              <h3>Coming soon</h3>
+              <p>
+                Products will appear here once they are marked “Show on website”
+                in your POS.
+              </p>
+              <Link href="/shop" className="df-btn">
+                Browse shop
+              </Link>
+            </div>
+          </div>
+        ) : (
+          <div className="df-grid">
+            {products.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}

@@ -1,4 +1,4 @@
-const PLACEHOLDER = "/assets/images/product-placeholder.jpg";
+const PLACEHOLDER = "/assets/images/product-placeholder.svg";
 
 const parseMoney = (val) => {
   if (val === null || val === undefined || val === "") return null;
@@ -159,6 +159,7 @@ export const getDefaultSize = (product) => {
 };
 
 export const getUnitPrice = (product) => {
+  if (!product) return 0;
   const price = parseFloat(product.price) || 0;
   const discount = parseFloat(product.discount) || 0;
   return price - (price * discount) / 100;

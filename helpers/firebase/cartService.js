@@ -45,9 +45,13 @@ export const addToCart = async (sessionId, product, size, quantity = 1) => {
       };
     }
 
+    const color = product.selectedColor || product.color || "";
     const items = cartData.items || [];
     const existingIndex = items.findIndex(
-      (item) => item.inventoryId === product.id && item.size === size
+      (item) =>
+        item.inventoryId === product.id &&
+        item.size === size &&
+        (item.color || "") === color
     );
 
     if (existingIndex >= 0) {
@@ -71,6 +75,7 @@ export const addToCart = async (sessionId, product, size, quantity = 1) => {
         productName: product.productName || product.title || "Unnamed Product",
         sku: product.sku || "",
         size,
+        color,
         quantity,
         unitPrice: unitPrice || 0,
         imageUrl,

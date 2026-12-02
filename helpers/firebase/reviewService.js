@@ -1,64 +1,62 @@
-import {
-  collection,
-  getDocs,
-  addDoc,
-  query,
-  where,
-  Timestamp,
-} from "firebase/firestore";
-import { db } from "../../firebase/config";
+/**
+ * Website reviews → POS public reviews API (Mongo).
+ * Firebase reviews collection is no longer used.
+ */
+import { fetchPosReviews, submitPosReview } from "../pos/pos-api";
 
 export const getProductReviews = async (productId) => {
   try {
-    const reviewsCollection = collection(db, "reviews");
-    const q = query(
-      reviewsCollection,
-      where("productId", "==", productId),
-      where("status", "==", "approved")
-    );
+    if (!productId) {
+      return { success: true, data: [] };
+    }
+    const data = await fetchPosReviews(String(productId));
+    const reviews = data.reviews || data.data || [];
+    const list = Array.isArray(reviews) ? reviews : [];
 
-    const snapshot = await getDocs(q);
-    let reviews = snapshot.docs.map((d) => ({
-      id: d.id,
-      ...d.data(),
-    }));
-
-    reviews.sort((a, b) => {
-      const dateA = a.createdAt?.toDate?.() || new Date(a.createdAt || 0);
-      const dateB = b.createdAt?.toDate?.() || new Date(b.createdAt || 0);
+    list.sort((a, b) => {
+      const dateA = new Date(a.createdAt || a.updatedAt || 0).getTime();
+      const dateB = new Date(b.createdAt || b.updatedAt || 0).getTime();
       return dateB - dateA;
     });
 
-    return { success: true, data: reviews };
+    return { success: true, data: list };
   } catch (error) {
-    console.error("Error fetching reviews:", error);
+    console.error("Error fetching POS reviews:", error);
     return { success: false, error: error.message, data: [] };
   }
 };
 
 export const submitReview = async (reviewData) => {
   try {
-    const reviewsCollection = collection(db, "reviews");
-    const newReview = {
-      productId: reviewData.productId,
-      productName: reviewData.productName || "",
-      customerName: reviewData.customerName,
-      customerEmail: reviewData.customerEmail,
-      rating: parseInt(reviewData.rating, 10) || 5,
-      reviewTitle: reviewData.reviewTitle || "",
-      reviewText: reviewData.reviewText,
-      status: "pending",
-      createdAt: Timestamp.now(),
-      updatedAt: Timestamp.now(),
-    };
+    const productId = String(reviewData.productId || "").trim();
+    const customerName = String(reviewData.customerName || "").trim();
+    const customerEmail = String(reviewData.customerEmail || "").trim();
+    const reviewText = String(reviewData.reviewText || "").trim();
+    const rating = parseInt(reviewData.rating, 10) || 5;
 
-    const docRef = await addDoc(reviewsCollection, newReview);
+    if (!productId) {
+      return { success: false, error: "Missing product" };
+    }
+    if (!customerName || !customerEmail || !reviewText) {
+      return { success: false, error: "Name, email, and review are required" };
+    }
+
+    const data = await submitPosReview({
+      productId,
+      customerName,
+      customerEmail,
+      rating: Math.min(5, Math.max(1, rating)),
+      reviewTitle: String(reviewData.reviewTitle || "").trim(),
+      reviewText,
+    });
+
+    const review = data.review || data.data || data;
     return {
       success: true,
-      data: { id: docRef.id, ...newReview },
+      data: review,
     };
   } catch (error) {
-    console.error("Error submitting review:", error);
+    console.error("Error submitting POS review:", error);
     return { success: false, error: error.message };
   }
 };

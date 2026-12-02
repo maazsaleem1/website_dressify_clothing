@@ -1,13 +1,10 @@
-import React from "react";
-import CommonLayout from "../../../components/shop/common-layout";
-import CheckoutPage from "./common/checkout-page";
+import { useEffect } from "react";
+import { useRouter } from "next/router";
 
-const Checkout = () => {
-  return (
-    <CommonLayout parent="home" title="checkout">
-      <CheckoutPage />
-    </CommonLayout>
-  );
-};
-
-export default Checkout;
+export default function LegacyCheckoutRedirect() {
+  const router = useRouter();
+  useEffect(() => {
+    router.replace("/checkout");
+  }, [router]);
+  return null;
+}
