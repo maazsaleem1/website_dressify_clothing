@@ -180,20 +180,20 @@ export default function HomePage() {
           </div>
           <div className="df-trust-item">
             <span className="material-symbols-outlined" aria-hidden>
-              account_balance_wallet
-            </span>
-            <div>
-              <strong>EasyPaisa Accepted</strong>
-              <p>Fast digital payments</p>
-            </div>
-          </div>
-          <div className="df-trust-item">
-            <span className="material-symbols-outlined" aria-hidden>
               local_shipping
             </span>
             <div>
               <strong>Free Shipping</strong>
               <p>On orders over Rs. 2,999</p>
+            </div>
+          </div>
+          <div className="df-trust-item">
+            <span className="material-symbols-outlined" aria-hidden>
+              package_2
+            </span>
+            <div>
+              <strong>Nationwide Delivery</strong>
+              <p>Orders ship across Pakistan</p>
             </div>
           </div>
         </div>

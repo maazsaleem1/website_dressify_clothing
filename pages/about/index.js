@@ -8,7 +8,7 @@ export default function AboutPage() {
         <title>About Dressify Mens Clothing</title>
         <meta
           name="description"
-          content="Dressify Mens Clothing is a men's fashion brand in Pakistan. Contemporary streetwear, pants, and tees — not women's ethnic wear. COD and EasyPaisa nationwide."
+          content="Dressify Mens Clothing is a men's fashion brand in Pakistan. Contemporary streetwear, pants, and tees — not women's ethnic wear. Cash on Delivery nationwide."
         />
         <meta property="og:title" content="About Dressify Mens Clothing" />
         <link rel="canonical" href="https://dressifyclothing.com/about" />
@@ -36,8 +36,7 @@ export default function AboutPage() {
             <p>
               We are a <strong>men&apos;s clothing</strong> brand. We do not sell
               sarees, maxis, or women&apos;s ethnic wear. If you are looking for
-              menswear with Cash on Delivery and EasyPaisa, you are in the right
-              place.
+              menswear with Cash on Delivery, you are in the right place.
             </p>
 
             <h2>What we sell</h2>
@@ -49,9 +48,9 @@ export default function AboutPage() {
 
             <h2>Shopping in Pakistan</h2>
             <p>
-              Orders ship nationwide. Payment options include{" "}
-              <strong>Cash on Delivery</strong> and <strong>EasyPaisa</strong>.
-              Free shipping applies on orders over Rs. 2,999.
+              Orders ship nationwide. Payment is{" "}
+              <strong>Cash on Delivery</strong> only. Free shipping applies on
+              orders over Rs. 2,999.
             </p>
 
             <div className="df-about-ctas">

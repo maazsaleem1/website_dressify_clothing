@@ -398,7 +398,7 @@ export default function ProductPage() {
           <div className="df-pdp-accords">
             <Accordion title="Delivery & payment" defaultOpen>
               <p>
-                Cash on Delivery and EasyPaisa available. Free shipping on
+                Cash on Delivery available. Free shipping on
                 orders over Rs. 2,999. Standard delivery 3–5 business days in
                 major cities.
               </p>

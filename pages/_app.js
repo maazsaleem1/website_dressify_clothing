@@ -15,7 +15,7 @@ export default function MyApp({ Component, pageProps }) {
         <title>Dressify Mens Clothing</title>
         <meta
           name="description"
-          content="Dressify Mens Clothing — contemporary men's fashion in Pakistan. Men's pants, tees, and streetwear with Cash on Delivery and EasyPaisa. Not women's ethnic wear."
+          content="Dressify Mens Clothing — contemporary men's fashion in Pakistan. Men's pants, tees, and streetwear with Cash on Delivery. Not women's ethnic wear."
         />
         <meta
           name="keywords"

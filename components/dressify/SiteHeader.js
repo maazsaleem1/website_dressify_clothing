@@ -68,7 +68,7 @@ export default function SiteHeader() {
   return (
     <>
       <div className="df-topbar">
-        Free shipping on orders over <strong>Rs. 2,999</strong> · COD & EasyPaisa
+        Free shipping on orders over <strong>Rs. 2,999</strong> · Cash on Delivery
       </div>
       <header className="df-header">
         <div className="df-container df-header-inner df-header-v2">

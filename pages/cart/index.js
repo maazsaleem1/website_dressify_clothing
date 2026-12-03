@@ -148,7 +148,7 @@ export default function CartPage() {
                 <span>{formatPrice(total)}</span>
               </div>
               <p className="df-cart-note">
-                Free shipping on orders over Rs. 2,999. COD & EasyPaisa
+                Free shipping on orders over Rs. 2,999. Cash on Delivery only.
                 available.
               </p>
               <Link href="/checkout" className="df-btn df-btn-bag">

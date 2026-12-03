@@ -19,7 +19,6 @@ export default function CheckoutPage() {
   const cart = useContext(CartContext);
   const items = cart?.state || [];
   const cartTotal = cart?.cartTotal || 0;
-  const [payment, setPayment] = useState("cod");
   const [submitting, setSubmitting] = useState(false);
   const [state, setState] = useState("");
   const [city, setCity] = useState("");
@@ -80,7 +79,7 @@ export default function CheckoutPage() {
       };
 
       const paymentInfo = {
-        method: payment === "easypaisa" ? "EasyPaisa" : "Cash on Delivery",
+        method: "Cash on Delivery",
         status: "Pending",
       };
 
@@ -157,7 +156,7 @@ export default function CheckoutPage() {
     <div className="df-container">
       <div className="df-page-title">
         <h1>Checkout</h1>
-        <p>Cash on Delivery or EasyPaisa</p>
+        <p>Cash on Delivery only</p>
       </div>
 
       <form className="df-checkout" onSubmit={onSubmit}>
@@ -233,25 +232,9 @@ export default function CheckoutPage() {
 
             <p className="df-option-label">Payment</p>
             <div className="df-pay">
-              <label className={payment === "cod" ? "is-active" : undefined}>
-                <input
-                  type="radio"
-                  name="payment"
-                  checked={payment === "cod"}
-                  onChange={() => setPayment("cod")}
-                />
+              <label className="is-active">
+                <input type="radio" name="payment" checked readOnly />
                 Cash on Delivery
-              </label>
-              <label
-                className={payment === "easypaisa" ? "is-active" : undefined}
-              >
-                <input
-                  type="radio"
-                  name="payment"
-                  checked={payment === "easypaisa"}
-                  onChange={() => setPayment("easypaisa")}
-                />
-                EasyPaisa
               </label>
             </div>
           </div>

@@ -19,7 +19,7 @@ export default function ContactPage() {
             <a href="mailto:support@dressify.com">support@dressify.com</a>
           </p>
           <p style={{ color: "#6b6b6b" }}>
-            Cash on Delivery and EasyPaisa available nationwide.
+            Cash on Delivery available nationwide.
           </p>
         </div>
         <div className="df-panel">
