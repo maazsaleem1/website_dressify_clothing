@@ -308,145 +308,154 @@ export default function ProductPage() {
         </div>
 
         <div className="df-pdp-info">
-          {product.productTypeLabel || product.productType ? (
-            <p className="df-pdp-cat">
-              {product.productTypeLabel || product.productType}
-            </p>
-          ) : product.category && product.category !== "fashion" ? (
-            <p className="df-pdp-cat">{product.category}</p>
-          ) : null}
-          <h1>{product.title}</h1>
+          <div className="df-pdp-summary">
+            {product.productTypeLabel || product.productType ? (
+              <p className="df-pdp-cat">
+                {product.productTypeLabel || product.productType}
+              </p>
+            ) : product.category && product.category !== "fashion" ? (
+              <p className="df-pdp-cat">{product.category}</p>
+            ) : null}
+            <h1>{product.title}</h1>
 
-          <div className="df-pdp-price product-price">
-            {onSale && before > current ? (
-              <del className="price-before">{formatPrice(before)}</del>
-            ) : null}
-            <span className={onSale ? "sale price-after" : "price-after"}>
-              {formatPrice(current)}
-            </span>
-            {onSale ? (
-              <span className="df-price-tag">{product.saleLabel || "Sale"}</span>
-            ) : null}
+            <div className="df-pdp-price product-price">
+              {onSale && before > current ? (
+                <del className="price-before">{formatPrice(before)}</del>
+              ) : null}
+              <span className={onSale ? "sale price-after" : "price-after"}>
+                {formatPrice(current)}
+              </span>
+              {onSale ? (
+                <span className="df-price-tag">
+                  {product.saleLabel || "Sale"}
+                </span>
+              ) : null}
+            </div>
           </div>
 
           {product.description ? (
             <ProductDescription text={product.description} />
           ) : null}
 
-          {colorOptions.length > 0 ? (
-            <div className="df-pdp-block color-row">
-              <p className="df-option-label">
-                Colour{color ? `: ${color}` : ""}
-              </p>
-              <div className="df-swatches">
-                {colorOptions.map((c) => (
-                  <button
-                    key={c.name}
-                    type="button"
-                    title={c.name}
-                    disabled={c.disabled}
-                    aria-label={c.name}
-                    className={`df-swatch ${color === c.name ? "is-selected" : ""
+          <div className="df-pdp-purchase">
+            {colorOptions.length > 0 ? (
+              <div className="df-pdp-block color-row">
+                <p className="df-option-label">
+                  Colour{color ? `: ${color}` : ""}
+                </p>
+                <div className="df-swatches">
+                  {colorOptions.map((c) => (
+                    <button
+                      key={c.name}
+                      type="button"
+                      title={c.name}
+                      disabled={c.disabled}
+                      aria-label={c.name}
+                      className={`df-swatch ${
+                        color === c.name ? "is-selected" : ""
                       } ${c.disabled ? "is-disabled" : ""}`}
-                    style={{ backgroundColor: c.hex || "#ccc" }}
-                    onClick={() => selectColor(c)}
-                  />
-                ))}
+                      style={{ backgroundColor: c.hex || "#ccc" }}
+                      onClick={() => selectColor(c)}
+                    />
+                  ))}
+                </div>
               </div>
-            </div>
-          ) : null}
+            ) : null}
 
-          {sizeOptions.length > 0 ? (
-            <div className="df-pdp-block">
-              <p className="df-option-label">Select size</p>
-              <div className="df-options df-size-grid size-list">
-                {sizeOptions.map((opt) => (
-                  <button
-                    key={opt.size}
-                    type="button"
-                    disabled={opt.disabled}
-                    className={`df-option size-btn ${opt.disabled ? "is-oos size-btn--unavailable" : ""
-                      } ${!opt.disabled && size === opt.size
-                        ? "is-active size-btn--selected"
-                        : ""
+            {sizeOptions.length > 0 ? (
+              <div className="df-pdp-block">
+                <p className="df-option-label">Select size</p>
+                <div className="df-options df-size-grid size-list">
+                  {sizeOptions.map((opt) => (
+                    <button
+                      key={opt.size}
+                      type="button"
+                      disabled={opt.disabled}
+                      className={`df-option size-btn ${
+                        opt.disabled ? "is-oos size-btn--unavailable" : ""
+                      } ${
+                        !opt.disabled && size === opt.size
+                          ? "is-active size-btn--selected"
+                          : ""
                       }`}
-                    onClick={() => {
-                      if (opt.disabled) return;
-                      setSize(opt.size);
-                      setSizeHint(false);
-                    }}
-                  >
-                    {opt.size}
-                  </button>
-                ))}
+                      onClick={() => {
+                        if (opt.disabled) return;
+                        setSize(opt.size);
+                        setSizeHint(false);
+                      }}
+                    >
+                      {opt.size}
+                    </button>
+                  ))}
+                </div>
+                {sizeHint ? (
+                  <p className="df-size-hint">Please select an available size</p>
+                ) : null}
               </div>
-              {sizeHint ? (
-                <p className="df-size-hint">Please select an available size</p>
+            ) : null}
+
+            <div className="df-pdp-actions">
+              {!canBuy ? (
+                <p className="df-stock out">Currently unavailable</p>
+              ) : selectedOpt?.available || !sizeOptions.length ? (
+                <p className="df-stock in">
+                  <span className="df-dot" /> Available
+                </p>
+              ) : null}
+
+              <div className="df-buy-row">
+                <div className="df-qty" aria-label="Quantity">
+                  <button
+                    type="button"
+                    onClick={() => setQty((n) => Math.max(1, n - 1))}
+                    aria-label="Decrease quantity"
+                  >
+                    −
+                  </button>
+                  <span>{qty}</span>
+                  <button
+                    type="button"
+                    onClick={() => setQty((n) => Math.min(10, n + 1))}
+                    aria-label="Increase quantity"
+                  >
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                className={`df-btn df-btn-bag ${adding ? "is-loading" : ""} ${
+                  added ? "is-added" : ""
+                }`}
+                disabled={!canBuy || adding}
+                onClick={add}
+              >
+                <span className="df-btn-label">
+                  {adding
+                    ? "Adding…"
+                    : added
+                      ? "Added to bag"
+                      : canBuy
+                        ? "Add to bag"
+                        : "Unavailable"}
+                </span>
+              </button>
+
+              {added ? (
+                <div className="df-added-bar">
+                  <span>Item added</span>
+                  <Link href="/cart">View bag</Link>
+                </div>
               ) : null}
             </div>
-          ) : null}
-
-          <div className="df-pdp-actions">
-            {!canBuy ? (
-              <p className="df-stock out">Currently unavailable</p>
-            ) : selectedOpt?.available || !sizeOptions.length ? (
-              <p className="df-stock in">
-                <span className="df-dot" /> Available
-              </p>
-            ) : null}
-
-            <div className="df-buy-row">
-              <div className="df-qty" aria-label="Quantity">
-                <button
-                  type="button"
-                  onClick={() => setQty((n) => Math.max(1, n - 1))}
-                  aria-label="Decrease quantity"
-                >
-                  −
-                </button>
-                <span>{qty}</span>
-                <button
-                  type="button"
-                  onClick={() => setQty((n) => Math.min(10, n + 1))}
-                  aria-label="Increase quantity"
-                >
-                  +
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className={`df-btn df-btn-bag ${adding ? "is-loading" : ""} ${added ? "is-added" : ""
-                }`}
-              disabled={!canBuy || adding}
-              onClick={add}
-            >
-              <span className="df-btn-label">
-                {adding
-                  ? "Adding…"
-                  : added
-                    ? "Added to bag"
-                    : canBuy
-                      ? "Add to bag"
-                      : "Unavailable"}
-              </span>
-            </button>
-
-            {added ? (
-              <div className="df-added-bar">
-                <span>Item added</span>
-                <Link href="/cart">View bag</Link>
-              </div>
-            ) : null}
           </div>
 
           <div className="df-pdp-accords">
             <Accordion title="Delivery & payment" defaultOpen>
               <p>
-                Cash on Delivery available. Free shipping on
-                orders over Rs. 2,999. Standard delivery 3–5 business days in
-                major cities.
+                Cash on Delivery available. Free shipping on orders over Rs.
+                2,999. Standard delivery 3–5 business days in major cities.
               </p>
             </Accordion>
             <Accordion title="Returns">

@@ -1699,6 +1699,36 @@ img {
 @media (max-width: 900px) {
   .df-pdp-info {
     position: static;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Colour / size / add-to-bag sit under gallery; long description below */
+  .df-pdp-summary {
+    order: 1;
+  }
+
+  .df-pdp-purchase {
+    order: 2;
+  }
+
+  .df-pdp-desc {
+    order: 3;
+  }
+
+  .df-pdp-accords {
+    order: 4;
+  }
+
+  .df-pdp-purchase {
+    margin-top: 0.35rem;
+    padding-top: 0.35rem;
+  }
+
+  .df-pdp-desc {
+    margin-top: 1.25rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--df-line);
   }
 }
 
