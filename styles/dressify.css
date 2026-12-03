@@ -2888,6 +2888,115 @@ span.df-star {
   }
 }
 
+.df-about {
+  padding-bottom: 3.5rem;
+}
+
+.df-about .df-page-title .df-eyebrow {
+  display: inline-block;
+  margin-bottom: 0.75rem;
+}
+
+.df-about .df-page-title h1 {
+  text-transform: none;
+  letter-spacing: -0.02em;
+}
+
+.df-about .df-page-title p {
+  max-width: 40rem;
+  color: var(--df-ink);
+  opacity: 0.85;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.df-about-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 1.25rem;
+  margin-top: 0.5rem;
+}
+
+.df-about-copy h2,
+.df-about-facts h2 {
+  margin: 0 0 0.75rem;
+  font-family: var(--df-display);
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.df-about-copy h2 + p,
+.df-about-copy p + h2 {
+  margin-top: 1.35rem;
+}
+
+.df-about-copy p {
+  margin: 0 0 0.85rem;
+  color: var(--df-ink);
+  opacity: 0.88;
+  line-height: 1.65;
+}
+
+.df-about-copy ul {
+  margin: 0.35rem 0 1rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.df-about-copy li {
+  position: relative;
+  padding-left: 1.1rem;
+  color: var(--df-ink);
+  opacity: 0.88;
+}
+
+.df-about-copy li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: var(--df-ink);
+}
+
+.df-about-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.df-about-facts dl {
+  margin: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.df-about-facts dt {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--df-muted);
+  margin-bottom: 0.2rem;
+}
+
+.df-about-facts dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--df-ink);
+}
+
+@media (max-width: 800px) {
+  .df-about-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .df-hero-float,
   .df-fade-up {

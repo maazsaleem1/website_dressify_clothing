@@ -128,6 +128,9 @@ export default function MenuDrawer({
         </nav>
 
         <footer className="df-drawer-foot">
+          <Link href="/about" onClick={onClose}>
+            About
+          </Link>
           <Link href="/contact" onClick={onClose}>
             Contact
           </Link>

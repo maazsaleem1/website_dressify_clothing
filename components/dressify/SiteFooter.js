@@ -9,18 +9,20 @@ export default function SiteFooter() {
             Dressify
           </Link>
           <p>
-            Contemporary menswear for everyday wear. Nationwide delivery with
-            Cash on Delivery and EasyPaisa.
+            Dressify Mens Clothing — contemporary menswear for everyday wear.
+            Nationwide delivery with Cash on Delivery and EasyPaisa.
           </p>
         </div>
         <nav className="df-footer-nav" aria-label="Footer">
           <Link href="/shop">Shop</Link>
           <Link href="/shop?newArrival=1">New Arrival</Link>
+          <Link href="/about">About</Link>
           <Link href="/contact">Contact</Link>
         </nav>
       </div>
       <div className="df-container df-footer-bottom">
-        © {new Date().getFullYear()} Dressify · All rights reserved
+        © {new Date().getFullYear()} Dressify Mens Clothing · All rights
+        reserved
       </div>
     </footer>
   );

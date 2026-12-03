@@ -10,7 +10,7 @@ export default function ContactPage() {
         <div className="df-panel">
           <h2>Store</h2>
           <p style={{ color: "#6b6b6b", marginTop: 0 }}>
-            Dressify Clothing Store, Pakistan
+            Dressify Mens Clothing, Pakistan — men&apos;s streetwear only.
           </p>
           <p>
             <a href="tel:+923343092263">+92 334 3092263</a>

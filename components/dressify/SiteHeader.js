@@ -62,6 +62,7 @@ export default function SiteHeader() {
 
   const shopActive = router.pathname.startsWith("/shop");
   const contactActive = router.pathname.startsWith("/contact");
+  const aboutActive = router.pathname.startsWith("/about");
   const cartActive = router.pathname.startsWith("/cart");
 
   return (
@@ -80,6 +81,12 @@ export default function SiteHeader() {
               Shop
             </Link>
             <Link href="/shop?newArrival=1">New Arrival</Link>
+            <Link
+              href="/about"
+              className={aboutActive ? "is-active" : undefined}
+            >
+              About
+            </Link>
             <Link
               href="/contact"
               className={contactActive ? "is-active" : undefined}
