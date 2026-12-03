@@ -201,10 +201,7 @@ export default function ProductPage() {
     setAdding(false);
     if (result?.success !== false) {
       setAdded(true);
-      if (typeof window !== "undefined") {
-        window.dispatchEvent(new CustomEvent("dressify:cart-pulse"));
-      }
-      setTimeout(() => setAdded(false), 2200);
+      setTimeout(() => setAdded(false), 1600);
     }
   };
 
@@ -442,12 +439,6 @@ export default function ProductPage() {
                 </span>
               </button>
 
-              {added ? (
-                <div className="df-added-bar">
-                  <span>Item added</span>
-                  <Link href="/cart">View bag</Link>
-                </div>
-              ) : null}
             </div>
           </div>
 

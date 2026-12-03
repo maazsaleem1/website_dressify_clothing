@@ -73,7 +73,21 @@ const CartProvider = (props) => {
 
       if (result.success) {
         applyItems(result.data || readLocalCart(), setCartItems, setCartTotal);
-        toast.success("Product Added Successfully !");
+        if (typeof window !== "undefined") {
+          window.dispatchEvent(
+            new CustomEvent("dressify:added-to-bag", {
+              detail: {
+                title: item.productName || item.title || "Item",
+                productName: item.productName || item.title || "Item",
+                imageUrl: item.imageUrl || item.images?.[0]?.src || "",
+                size: selectedSize,
+                color: item.selectedColor || item.color || "",
+                qty: qty || 1,
+              },
+            })
+          );
+          window.dispatchEvent(new CustomEvent("dressify:cart-pulse"));
+        }
         return { success: true };
       }
 
