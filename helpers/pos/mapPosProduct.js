@@ -261,7 +261,7 @@ export function mapPosProductToMultikart(p) {
     categoryId: p.category?.id || "",
     ...pricing,
     sale: pricing.onSale,
-    new: false,
+    new: !!p.isNewArrival || !!p.new,
     sku: p.articleNo || "",
     articleNo: p.articleNo || "",
     variants,
@@ -277,6 +277,8 @@ export function mapPosProductToMultikart(p) {
     sizeOptions,
     websiteSizes,
     inStock: canBuy,
+    isNewArrival: !!p.isNewArrival,
+    websiteCategory: p.websiteCategory || null,
     updatedAt: p.updatedAt || null,
   };
 }

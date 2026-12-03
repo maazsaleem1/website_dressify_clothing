@@ -1,7 +1,9 @@
-import { useContext, useEffect, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import CartContext from "../../helpers/cart";
+import { fetchWebsiteMenu } from "../../helpers/firebase/inventoryService";
+import MenuDrawer from "./MenuDrawer";
 
 export default function SiteHeader() {
   const router = useRouter();
@@ -10,7 +12,9 @@ export default function SiteHeader() {
     (sum, item) => sum + (item.qty || item.quantity || 0),
     0
   );
-  const [open, setOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [menu, setMenu] = useState([]);
+  const [menuLoading, setMenuLoading] = useState(true);
   const [pulse, setPulse] = useState(false);
 
   useEffect(() => {
@@ -22,6 +26,40 @@ export default function SiteHeader() {
     return () => window.removeEventListener("dressify:cart-pulse", onPulse);
   }, []);
 
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      setMenuLoading(true);
+      const res = await fetchWebsiteMenu();
+      if (!mounted) return;
+      setMenu(res.data || []);
+      setMenuLoading(false);
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+
+  const handleMenuSelect = useCallback(
+    (node) => {
+      if (!node) return;
+      if (node.special === "newArrival" || node.slug === "new-arrival") {
+        router.push("/shop?newArrival=1");
+        return;
+      }
+      if (node.slug) {
+        router.push(
+          `/shop?categorySlug=${encodeURIComponent(String(node.slug))}`
+        );
+        return;
+      }
+      router.push("/shop");
+    },
+    [router]
+  );
+
   const shopActive = router.pathname.startsWith("/shop");
   const contactActive = router.pathname.startsWith("/contact");
   const cartActive = router.pathname.startsWith("/cart");
@@ -32,22 +70,16 @@ export default function SiteHeader() {
         Free shipping on orders over <strong>Rs. 2,999</strong> · COD & EasyPaisa
       </div>
       <header className="df-header">
-        <div className="df-container df-header-inner">
-          <button
-            type="button"
-            className="df-menu-btn"
-            aria-label="Menu"
-            onClick={() => setOpen((v) => !v)}
-          >
-            <span />
-            <span />
-            <span />
-          </button>
+        <div className="df-container df-header-inner df-header-v2">
+          <Link href="/" className="df-logo df-logo-left">
+            Dressify
+          </Link>
 
-          <nav className="df-nav df-nav-left">
+          <nav className="df-nav df-nav-center" aria-label="Primary">
             <Link href="/shop" className={shopActive ? "is-active" : undefined}>
               Shop
             </Link>
+            <Link href="/shop?newArrival=1">New Arrival</Link>
             <Link
               href="/contact"
               className={contactActive ? "is-active" : undefined}
@@ -56,40 +88,51 @@ export default function SiteHeader() {
             </Link>
           </nav>
 
-          <Link href="/" className="df-logo" onClick={() => setOpen(false)}>
-            Dressi<span>fy</span>
-          </Link>
-
-          <nav className="df-nav df-nav-right">
-            <Link href="/shop">Search</Link>
+          <div className="df-header-actions">
+            <Link href="/shop" className="df-icon-btn" aria-label="Search">
+              <span className="material-symbols-outlined" aria-hidden>
+                search
+              </span>
+            </Link>
             <Link
               href="/cart"
-              className={`df-cart-link ${cartActive ? "is-active" : ""} ${
-                pulse ? "is-pulse" : ""
-              }`}
+              className={`df-icon-btn df-cart-link ${
+                cartActive ? "is-active" : ""
+              } ${pulse ? "is-pulse" : ""}`}
+              aria-label={
+                count > 0 ? `Shopping bag, ${count} items` : "Shopping bag"
+              }
             >
-              Bag
+              <span className="material-symbols-outlined" aria-hidden>
+                shopping_bag
+              </span>
               {count > 0 ? (
                 <span className={`df-cart-count ${pulse ? "is-pulse" : ""}`}>
                   {count}
                 </span>
               ) : null}
             </Link>
-          </nav>
-
-          <nav className={`df-nav df-nav-mobile ${open ? "is-open" : ""}`}>
-            <Link href="/shop" onClick={() => setOpen(false)}>
-              Shop
-            </Link>
-            <Link href="/contact" onClick={() => setOpen(false)}>
-              Contact
-            </Link>
-            <Link href="/cart" onClick={() => setOpen(false)}>
-              Bag {count > 0 ? `(${count})` : ""}
-            </Link>
-          </nav>
+            <button
+              type="button"
+              className="df-icon-btn"
+              aria-label="Open menu"
+              onClick={() => setDrawerOpen(true)}
+            >
+              <span className="material-symbols-outlined" aria-hidden>
+                menu
+              </span>
+            </button>
+          </div>
         </div>
       </header>
+
+      <MenuDrawer
+        open={drawerOpen}
+        onClose={closeDrawer}
+        categories={menu}
+        loading={menuLoading}
+        onSelect={handleMenuSelect}
+      />
     </>
   );
 }

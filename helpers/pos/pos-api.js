@@ -77,16 +77,35 @@ async function posPost(path, body = {}) {
 }
 
 /**
- * @param {{ categoryId?: string, q?: string, limit?: number, productType?: string }} [opts]
+ * @param {{
+ *   categoryId?: string,
+ *   categorySlug?: string,
+ *   q?: string,
+ *   limit?: number,
+ *   productType?: string,
+ *   newArrival?: boolean | string,
+ * }} [opts]
  */
 export async function fetchPosProducts(opts = {}) {
-  const { categoryId, q, limit, productType } = opts;
+  const { categoryId, categorySlug, q, limit, productType, newArrival } = opts;
   return posFetch("/api/public/products", {
     categoryId,
+    categorySlug,
     q,
     limit,
     productType,
+    newArrival:
+      newArrival === true || newArrival === "true" || newArrival === "1"
+        ? "true"
+        : undefined,
   });
+}
+
+/**
+ * Nested website menu tree for side drawer.
+ */
+export async function fetchPosWebsiteCategories() {
+  return posFetch("/api/public/website-categories");
 }
 
 /**

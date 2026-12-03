@@ -7,6 +7,7 @@ import {
   fetchPosProduct,
   fetchPosCategories,
   fetchPosProductTypes,
+  fetchPosWebsiteCategories,
 } from "../pos/pos-api";
 import {
   mapPosProductToMultikart,
@@ -20,17 +21,39 @@ let categoriesCache = null;
 let categoriesCacheAt = 0;
 let productTypesCache = null;
 let productTypesCacheAt = 0;
+let websiteMenuCache = null;
+let websiteMenuCacheAt = 0;
 const TTL_MS = 15_000;
 
 /**
- * @param {{ categoryId?: string, q?: string, limit?: number, productType?: string, force?: boolean }} [opts]
+ * @param {{
+ *   categoryId?: string,
+ *   categorySlug?: string,
+ *   newArrival?: boolean | string,
+ *   q?: string,
+ *   limit?: number,
+ *   productType?: string,
+ *   force?: boolean,
+ * }} [opts]
  */
 export const fetchInventory = async (opts = {}) => {
-  const { categoryId, q, limit, productType, force = false } = opts;
+  const {
+    categoryId,
+    categorySlug,
+    newArrival,
+    q,
+    limit,
+    productType,
+    force = false,
+  } = opts;
+  const isNew =
+    newArrival === true || newArrival === "true" || newArrival === "1";
   try {
     const useCache =
       !force &&
       !categoryId &&
+      !categorySlug &&
+      !isNew &&
       !q &&
       !limit &&
       !productType &&
@@ -43,6 +66,8 @@ export const fetchInventory = async (opts = {}) => {
 
     const result = await fetchPosProducts({
       categoryId,
+      categorySlug,
+      newArrival: isNew || undefined,
       q,
       limit,
       productType,
@@ -51,7 +76,7 @@ export const fetchInventory = async (opts = {}) => {
       .map(mapPosProductToMultikart)
       .filter(Boolean);
 
-    if (!categoryId && !q && !limit && !productType) {
+    if (!categoryId && !categorySlug && !isNew && !q && !limit && !productType) {
       inventoryCache = items;
       inventoryCacheAt = Date.now();
     }
@@ -63,6 +88,31 @@ export const fetchInventory = async (opts = {}) => {
       success: false,
       error: error.message,
       data: inventoryCache || [],
+    };
+  }
+};
+
+/** Nested POS website menu for side drawer */
+export const fetchWebsiteMenu = async ({ force = false } = {}) => {
+  try {
+    if (
+      !force &&
+      websiteMenuCache &&
+      Date.now() - websiteMenuCacheAt < TTL_MS
+    ) {
+      return { success: true, data: websiteMenuCache, cached: true };
+    }
+    const result = await fetchPosWebsiteCategories();
+    const data = Array.isArray(result.categories) ? result.categories : [];
+    websiteMenuCache = data;
+    websiteMenuCacheAt = Date.now();
+    return { success: true, data, shop: result.shop };
+  } catch (error) {
+    console.error("Error fetching website menu:", error);
+    return {
+      success: false,
+      error: error.message,
+      data: websiteMenuCache || [],
     };
   }
 };

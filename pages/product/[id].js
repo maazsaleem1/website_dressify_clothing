@@ -11,6 +11,7 @@ import {
   PRODUCT_PLACEHOLDER,
 } from "../../components/dressify/format";
 import ProductReviews from "../../components/dressify/ProductReviews";
+import ProductDescription from "../../components/dressify/ProductDescription";
 
 const PLACEHOLDER = PRODUCT_PLACEHOLDER;
 
@@ -283,7 +284,7 @@ export default function ProductPage() {
           </div>
 
           {product.description ? (
-            <p className="df-pdp-desc">{product.description}</p>
+            <ProductDescription text={product.description} />
           ) : null}
 
           {colorOptions.length > 0 ? (
@@ -299,9 +300,8 @@ export default function ProductPage() {
                     title={c.name}
                     disabled={c.disabled}
                     aria-label={c.name}
-                    className={`df-swatch ${
-                      color === c.name ? "is-selected" : ""
-                    } ${c.disabled ? "is-disabled" : ""}`}
+                    className={`df-swatch ${color === c.name ? "is-selected" : ""
+                      } ${c.disabled ? "is-disabled" : ""}`}
                     style={{ backgroundColor: c.hex || "#ccc" }}
                     onClick={() => selectColor(c)}
                   />
@@ -319,13 +319,11 @@ export default function ProductPage() {
                     key={opt.size}
                     type="button"
                     disabled={opt.disabled}
-                    className={`df-option size-btn ${
-                      opt.disabled ? "is-oos size-btn--unavailable" : ""
-                    } ${
-                      !opt.disabled && size === opt.size
+                    className={`df-option size-btn ${opt.disabled ? "is-oos size-btn--unavailable" : ""
+                      } ${!opt.disabled && size === opt.size
                         ? "is-active size-btn--selected"
                         : ""
-                    }`}
+                      }`}
                     onClick={() => {
                       if (opt.disabled) return;
                       setSize(opt.size);
@@ -373,9 +371,8 @@ export default function ProductPage() {
 
             <button
               type="button"
-              className={`df-btn df-btn-bag ${adding ? "is-loading" : ""} ${
-                added ? "is-added" : ""
-              }`}
+              className={`df-btn df-btn-bag ${adding ? "is-loading" : ""} ${added ? "is-added" : ""
+                }`}
               disabled={!canBuy || adding}
               onClick={add}
             >

@@ -4,23 +4,47 @@ import ProductCard from "../../components/dressify/ProductCard";
 import {
   fetchInventory,
   fetchProductTypes,
+  fetchWebsiteMenu,
 } from "../../helpers/firebase/inventoryService";
+
+function findMenuNode(nodes, slug) {
+  if (!slug || !Array.isArray(nodes)) return null;
+  for (const n of nodes) {
+    if (String(n.slug) === String(slug)) return n;
+    const child = findMenuNode(n.children || [], slug);
+    if (child) return child;
+  }
+  return null;
+}
 
 export default function ShopPage() {
   const router = useRouter();
   const productType = router.query.type ? String(router.query.type) : "";
+  const categorySlug = router.query.categorySlug
+    ? String(router.query.categorySlug)
+    : "";
+  const newArrival =
+    router.query.newArrival === "1" ||
+    router.query.newArrival === "true" ||
+    categorySlug === "new-arrival";
+
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
   const [products, setProducts] = useState([]);
   const [productTypes, setProductTypes] = useState([]);
+  const [menu, setMenu] = useState([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let mounted = true;
     (async () => {
-      const typesRes = await fetchProductTypes();
+      const [typesRes, menuRes] = await Promise.all([
+        fetchProductTypes(),
+        fetchWebsiteMenu(),
+      ]);
       if (!mounted) return;
       setProductTypes(typesRes.data || []);
+      setMenu(menuRes.data || []);
     })();
     return () => {
       mounted = false;
@@ -32,7 +56,10 @@ export default function ShopPage() {
     (async () => {
       setLoading(true);
       const inv = await fetchInventory({
-        productType: productType || undefined,
+        productType: !categorySlug && !newArrival ? productType || undefined : undefined,
+        categorySlug:
+          !newArrival && categorySlug ? categorySlug : undefined,
+        newArrival: newArrival || undefined,
         q: search || undefined,
       });
       if (!mounted) return;
@@ -42,19 +69,26 @@ export default function ShopPage() {
     return () => {
       mounted = false;
     };
-  }, [productType, search]);
+  }, [productType, categorySlug, newArrival, search]);
 
   const title = useMemo(() => {
+    if (newArrival) return "New Arrival";
+    if (categorySlug) {
+      const node = findMenuNode(menu, categorySlug);
+      return node?.name || categorySlug;
+    }
     if (!productType) return "Shop";
     const t = productTypes.find((x) => String(x.value) === productType);
     return t?.label || productType;
-  }, [productType, productTypes]);
+  }, [productType, productTypes, categorySlug, newArrival, menu]);
+
+  const clearFilters = () => {
+    router.push({ pathname: "/shop" }, undefined, { shallow: true });
+  };
 
   const setType = (value) => {
-    const query = { ...router.query };
-    delete query.category;
+    const query = {};
     if (value) query.type = value;
-    else delete query.type;
     router.push({ pathname: "/shop", query }, undefined, { shallow: true });
   };
 
@@ -63,57 +97,53 @@ export default function ShopPage() {
     setSearch(q.trim());
   };
 
+  const hasMenuFilter = Boolean(categorySlug || newArrival);
+
   return (
     <section className="df-plp">
       <div className="df-container">
         <header className="df-plp-head">
           <h1>{title}</h1>
-          <nav className="df-plp-types" aria-label="Product types">
-            <button
-              type="button"
-              className={!productType ? "is-active" : undefined}
-              onClick={() => setType("")}
-            >
-              All
-            </button>
-            {productTypes.map((t) => (
-              <button
-                key={t.value}
-                type="button"
-                className={
-                  String(t.value) === productType ? "is-active" : undefined
-                }
-                onClick={() => setType(String(t.value))}
-              >
-                {t.label}
-              </button>
-            ))}
-          </nav>
-        </header>
-
-        <div className="df-plp-toolbar">
           <p className="df-plp-count" aria-live="polite">
             {loading
               ? "Loading…"
               : `${products.length} product${products.length === 1 ? "" : "s"}`}
-            {search ? (
-              <span className="df-plp-search-tag">
-                {" "}
-                · “{search}”
-                <button
-                  type="button"
-                  className="df-plp-clear"
-                  onClick={() => {
-                    setQ("");
-                    setSearch("");
-                  }}
-                >
-                  Clear
-                </button>
-              </span>
-            ) : null}
           </p>
+          {!hasMenuFilter ? (
+            <nav className="df-plp-types" aria-label="Product types">
+              <button
+                type="button"
+                className={!productType ? "is-active" : undefined}
+                onClick={() => setType("")}
+              >
+                All
+              </button>
+              {productTypes.map((t) => (
+                <button
+                  key={t.value}
+                  type="button"
+                  className={
+                    String(t.value) === productType ? "is-active" : undefined
+                  }
+                  onClick={() => setType(String(t.value))}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </nav>
+          ) : (
+            <nav className="df-plp-types" aria-label="Category filter">
+              <button type="button" onClick={clearFilters}>
+                All
+              </button>
+              <button type="button" className="is-active">
+                {title}
+              </button>
+            </nav>
+          )}
+        </header>
 
+        <div className="df-plp-toolbar">
           <form className="df-plp-search" onSubmit={submitSearch}>
             <input
               value={q}
@@ -125,6 +155,18 @@ export default function ShopPage() {
               Search
             </button>
           </form>
+          {search ? (
+            <button
+              type="button"
+              className="df-plp-clear"
+              onClick={() => {
+                setQ("");
+                setSearch("");
+              }}
+            >
+              Clear search
+            </button>
+          ) : null}
         </div>
 
         {loading ? (
@@ -138,9 +180,11 @@ export default function ShopPage() {
             <div className="df-empty-box">
               <h3>No products</h3>
               <p>
-                {productType
-                  ? "No items for this type yet. Try All, or set Product type in POS."
-                  : "Mark items “Show on website” in POS to list them here."}
+                {hasMenuFilter
+                  ? "No products in this category yet."
+                  : productType
+                    ? "No items for this type yet. Try All, or set Product type in POS."
+                    : "Mark items “Show on website” in POS to list them here."}
               </p>
             </div>
           </div>

@@ -47,6 +47,9 @@ PUBLIC_WEBSITE_ORIGINS=https://dressifyclothing.com,https://www.dressifyclothing
 | `GET /api/public/products?shopId=` | Product list / detail / filters |
 | `GET /api/public/categories?shopId=` | Categories |
 | `GET /api/public/product-types?shopId=` | Type chips |
+| `GET /api/public/website-categories?shopId=` | Nested menu tree (side drawer) |
+| `GET /api/public/products?categorySlug=` | Menu category filter (subtree) |
+| `GET /api/public/products?newArrival=true` | New Arrival products |
 | `POST /api/public/orders` | Checkout (email required) |
 | `GET /api/public/reviews?shopId=&productId=` | Approved reviews |
 | `POST /api/public/reviews` | Submit review → `pending` |
