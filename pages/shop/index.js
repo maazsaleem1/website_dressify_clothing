@@ -5,7 +5,7 @@ import {
   fetchInventory,
   fetchProductTypes,
   fetchWebsiteMenu,
-} from "../../helpers/firebase/inventoryService";
+} from "../../helpers/inventoryService";
 
 function findMenuNode(nodes, slug) {
   if (!slug || !Array.isArray(nodes)) return null;

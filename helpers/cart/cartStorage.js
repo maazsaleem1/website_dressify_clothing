@@ -1,12 +1,3 @@
-import {
-  doc,
-  getDoc,
-  setDoc,
-  updateDoc,
-  Timestamp,
-} from "firebase/firestore";
-import { db } from "../../firebase/config";
-
 const LOCAL_CART_KEY = "dressify_cart_items_v1";
 
 export function readLocalCart() {
@@ -58,7 +49,6 @@ function buildCartItem(product, size, quantity) {
   };
 }
 
-/** Pure merge — no network. Returns next items array. */
 export function mergeAddToCart(items, product, size, quantity = 1) {
   const color = product.selectedColor || product.color || "";
   const next = Array.isArray(items) ? [...items] : [];
@@ -80,69 +70,21 @@ export function mergeAddToCart(items, product, size, quantity = 1) {
   return next;
 }
 
-async function persistCart(sessionId, items, createdAt) {
-  const cartDoc = doc(db, "carts", sessionId);
-  await setDoc(
-    cartDoc,
-    {
-      sessionId,
-      items,
-      createdAt: createdAt || Timestamp.now(),
-      updatedAt: Timestamp.now(),
-    },
-    { merge: true }
-  );
+export function getCart() {
+  return { success: true, data: readLocalCart() };
 }
 
-export const getCart = async (sessionId) => {
-  const local = readLocalCart();
-  if (local.length) {
-    return { success: true, data: local, source: "local" };
-  }
-
+export function addToCart(product, size, quantity = 1) {
   try {
-    const cartDoc = doc(db, "carts", sessionId);
-    const cartSnapshot = await getDoc(cartDoc);
-
-    if (cartSnapshot.exists()) {
-      const items = cartSnapshot.data().items || [];
-      writeLocalCart(items);
-      return { success: true, data: items, source: "remote" };
-    }
-
-    await setDoc(cartDoc, {
-      sessionId,
-      items: [],
-      createdAt: Timestamp.now(),
-      updatedAt: Timestamp.now(),
-    });
-    writeLocalCart([]);
-    return { success: true, data: [], source: "remote" };
-  } catch (error) {
-    console.error("Error getting cart:", error);
-    return { success: false, error: error.message, data: local };
-  }
-};
-
-export const addToCart = async (sessionId, product, size, quantity = 1) => {
-  try {
-    const current = readLocalCart();
-    const items = mergeAddToCart(current, product, size, quantity);
+    const items = mergeAddToCart(readLocalCart(), product, size, quantity);
     writeLocalCart(items);
-
-    // Background sync — do not block UI
-    persistCart(sessionId, items).catch((err) =>
-      console.error("Cart sync failed:", err)
-    );
-
     return { success: true, data: items };
   } catch (error) {
-    console.error("Error adding to cart:", error);
     return { success: false, error: error.message };
   }
-};
+}
 
-export const updateCartItem = async (sessionId, itemId, newQuantity) => {
+export function updateCartItem(itemId, newQuantity) {
   try {
     const items = readLocalCart().map((item) =>
       item.id === itemId
@@ -150,51 +92,27 @@ export const updateCartItem = async (sessionId, itemId, newQuantity) => {
         : item
     );
     writeLocalCart(items);
-    persistCart(sessionId, items).catch((err) =>
-      console.error("Cart sync failed:", err)
-    );
     return { success: true, data: items };
   } catch (error) {
-    console.error("Error updating cart item:", error);
     return { success: false, error: error.message };
   }
-};
+}
 
-export const removeFromCart = async (sessionId, itemId) => {
+export function removeFromCart(itemId) {
   try {
     const items = readLocalCart().filter((item) => item.id !== itemId);
     writeLocalCart(items);
-    persistCart(sessionId, items).catch((err) =>
-      console.error("Cart sync failed:", err)
-    );
     return { success: true, data: items };
   } catch (error) {
-    console.error("Error removing from cart:", error);
     return { success: false, error: error.message };
   }
-};
+}
 
-export const clearCart = async (sessionId) => {
+export function clearCart() {
   try {
     writeLocalCart([]);
-    const cartDoc = doc(db, "carts", sessionId);
-    updateDoc(cartDoc, {
-      items: [],
-      updatedAt: Timestamp.now(),
-    }).catch(async () => {
-      try {
-        await setDoc(
-          cartDoc,
-          { sessionId, items: [], updatedAt: Timestamp.now() },
-          { merge: true }
-        );
-      } catch (err) {
-        console.error("Cart clear sync failed:", err);
-      }
-    });
     return { success: true, data: [] };
   } catch (error) {
-    console.error("Error clearing cart:", error);
     return { success: false, error: error.message };
   }
-};
+}

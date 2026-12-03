@@ -1,6 +1,5 @@
 /**
- * Catalog service — Market POS public API (replaces Firebase inventory/categories).
- * Keeps the same return shapes so Multikart pages keep working.
+ * Catalog service — Market POS public API.
  */
 import {
   fetchPosProducts,
@@ -8,12 +7,12 @@ import {
   fetchPosCategories,
   fetchPosProductTypes,
   fetchPosWebsiteCategories,
-} from "../pos/pos-api";
+} from "./pos/pos-api";
 import {
   mapPosProductToMultikart,
   mapPosCategoryToUi,
   mapPosProductTypeToUi,
-} from "../pos/mapPosProduct";
+} from "./pos/mapPosProduct";
 
 let inventoryCache = null;
 let inventoryCacheAt = 0;

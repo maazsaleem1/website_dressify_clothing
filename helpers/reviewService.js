@@ -1,8 +1,7 @@
 /**
  * Website reviews → POS public reviews API (Mongo).
- * Firebase reviews collection is no longer used.
  */
-import { fetchPosReviews, submitPosReview } from "../pos/pos-api";
+import { fetchPosReviews, submitPosReview } from "./pos/pos-api";
 
 export const getProductReviews = async (productId) => {
   try {

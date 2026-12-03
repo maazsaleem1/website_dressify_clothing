@@ -1,15 +1,13 @@
 /**
  * Website checkout → POS public orders API (Mongo).
- * Firebase orders collection is no longer used.
  */
-import { createPosOrder } from "../pos/pos-api";
-import { productImage } from "../../components/dressify/format";
+import { createPosOrder } from "./pos/pos-api";
+import { productImage } from "../components/dressify/format";
 
 const mapPaymentMethod = (method) => {
   const m = String(method || "").toLowerCase();
-  if (m.includes("easy")) return "EasyPaisa";
   if (m === "cod" || m.includes("cash")) return "COD";
-  return method || "COD";
+  return "COD";
 };
 
 /**

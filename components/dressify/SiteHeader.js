@@ -2,7 +2,7 @@ import { useCallback, useContext, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import CartContext from "../../helpers/cart";
-import { fetchWebsiteMenu } from "../../helpers/firebase/inventoryService";
+import { fetchWebsiteMenu } from "../../helpers/inventoryService";
 import MenuDrawer from "./MenuDrawer";
 
 export default function SiteHeader() {

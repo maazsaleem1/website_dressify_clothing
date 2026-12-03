@@ -5,7 +5,7 @@ import CartContext from "../../helpers/cart";
 import {
   fetchProductById,
   getCachedProduct,
-} from "../../helpers/firebase/inventoryService";
+} from "../../helpers/inventoryService";
 import {
   formatPrice,
   productImage,

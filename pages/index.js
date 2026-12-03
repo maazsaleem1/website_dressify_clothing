@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import ProductCard from "../components/dressify/ProductCard";
 import { productImage } from "../components/dressify/format";
-import { fetchInventory } from "../helpers/firebase/inventoryService";
+import { fetchInventory } from "../helpers/inventoryService";
 
 export default function HomePage() {
   const [newArrivals, setNewArrivals] = useState([]);

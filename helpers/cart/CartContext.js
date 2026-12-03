@@ -8,10 +8,10 @@ import {
   removeFromCart as removeFromCartService,
   clearCart as clearCartService,
   readLocalCart,
-} from "../firebase/cartService";
-import { getDefaultSize, getUnitPrice } from "../firebase/mapProduct";
+} from "./cartStorage";
+import { getDefaultSize, getUnitPrice } from "../productUtils";
 
-const mapFirestoreItemToUi = (item) => {
+const mapCartItemToUi = (item) => {
   const unitPrice = parseFloat(item.unitPrice || 0);
   const qty = parseInt(item.quantity || 0, 10);
   const imageUrl = item.imageUrl || "/assets/images/product-placeholder.svg";
@@ -38,7 +38,7 @@ const mapFirestoreItemToUi = (item) => {
 };
 
 const applyItems = (items, setCartItems, setCartTotal) => {
-  const mapped = (items || []).map(mapFirestoreItemToUi);
+  const mapped = (items || []).map(mapCartItemToUi);
   setCartItems(mapped);
   setCartTotal(mapped.reduce((a, b) => a + b.total, 0));
   return mapped;
@@ -51,33 +51,10 @@ const CartProvider = (props) => {
   const [stock, setStock] = useState("InStock");
   const [loading, setLoading] = useState(true);
 
-  const getSessionId = () => {
-    if (typeof window === "undefined") return null;
-    let sessionId = localStorage.getItem("cartSessionId");
-    if (!sessionId) {
-      sessionId = `session_${Date.now()}_${Math.random()
-        .toString(36)
-        .substr(2, 9)}`;
-      localStorage.setItem("cartSessionId", sessionId);
-    }
-    return sessionId;
-  };
-
-  const loadCart = async () => {
+  const loadCart = () => {
     try {
-      // Instant paint from localStorage
-      const local = readLocalCart();
-      if (local.length) {
-        applyItems(local, setCartItems, setCartTotal);
-        setLoading(false);
-      }
-
-      const sessionId = getSessionId();
-      if (!sessionId) return;
-      const result = await getCart(sessionId);
-      if (result.success) {
-        applyItems(result.data || [], setCartItems, setCartTotal);
-      }
+      const result = getCart();
+      applyItems(result.data || [], setCartItems, setCartTotal);
     } catch (err) {
       console.error("Error loading cart:", err);
     } finally {
@@ -91,14 +68,8 @@ const CartProvider = (props) => {
 
   const addToCart = async (item, qty = 1, size) => {
     try {
-      const sessionId = getSessionId();
       const selectedSize = size || item.selectedSize || getDefaultSize(item);
-      const result = await addToCartService(
-        sessionId,
-        item,
-        selectedSize,
-        qty || 1
-      );
+      const result = addToCartService(item, selectedSize, qty || 1);
 
       if (result.success) {
         applyItems(result.data || readLocalCart(), setCartItems, setCartTotal);
@@ -117,9 +88,8 @@ const CartProvider = (props) => {
 
   const removeFromCart = async (item) => {
     try {
-      const sessionId = getSessionId();
       const itemId = item.cartItemId || item.id;
-      const result = await removeFromCartService(sessionId, itemId);
+      const result = removeFromCartService(itemId);
       if (result.success) {
         applyItems(result.data || readLocalCart(), setCartItems, setCartTotal);
         toast.error("Product Removed Successfully !");
@@ -152,14 +122,13 @@ const CartProvider = (props) => {
     }
 
     try {
-      const sessionId = getSessionId();
       const itemId = item.cartItemId;
       if (!itemId) {
         await addToCart(item, newQuantity, item.size);
         return;
       }
 
-      const result = await updateCartItem(sessionId, itemId, newQuantity);
+      const result = updateCartItem(itemId, newQuantity);
       if (result.success) {
         applyItems(result.data || readLocalCart(), setCartItems, setCartTotal);
         toast.info("Product Quantity Updated !");
@@ -174,8 +143,7 @@ const CartProvider = (props) => {
 
   const clearCart = async () => {
     try {
-      const sessionId = getSessionId();
-      const result = await clearCartService(sessionId);
+      const result = clearCartService();
       if (result.success) {
         setCartItems([]);
         setCartTotal(0);
@@ -212,7 +180,6 @@ const CartProvider = (props) => {
         updateQty,
         clearCart,
         reloadCart: loadCart,
-        getSessionId,
         getOrderItems,
       }}
     >

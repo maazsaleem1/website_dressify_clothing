@@ -3,7 +3,7 @@ import { toast } from "react-toastify";
 import {
   getProductReviews,
   submitReview,
-} from "../../helpers/firebase/reviewService";
+} from "../../helpers/reviewService";
 
 function Stars({ value, onChange, readOnly = false }) {
   const rating = Number(value) || 0;

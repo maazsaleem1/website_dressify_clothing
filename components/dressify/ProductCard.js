@@ -5,7 +5,7 @@ import {
   salePrice,
   listedPrice,
 } from "./format";
-import { prefetchProduct } from "../../helpers/firebase/inventoryService";
+import { prefetchProduct } from "../../helpers/inventoryService";
 
 export default function ProductCard({ product }) {
   if (!product) return null;

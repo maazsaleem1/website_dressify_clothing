@@ -3,8 +3,8 @@ import Link from "next/link";
 import { useRouter } from "next/router";
 import { toast } from "react-toastify";
 import CartContext from "../../helpers/cart";
-import { createOrder } from "../../helpers/firebase/orderService";
-import { sendOrderConfirmationEmail } from "../../helpers/firebase/emailService";
+import { createOrder } from "../../helpers/orderService";
+import { sendOrderConfirmationEmail } from "../../helpers/emailService";
 import {
   PAKISTAN_COUNTRY,
   PAKISTAN_STATES,
