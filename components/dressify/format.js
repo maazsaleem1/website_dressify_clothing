@@ -8,26 +8,56 @@ export function formatPrice(value) {
   return `Rs. ${n.toLocaleString("en-PK")}`;
 }
 
-export function productImage(product) {
+/**
+ * Resize/compress Cloudinary URLs on the CDN (WebP/AVIF + width).
+ * Non-Cloudinary URLs are returned unchanged.
+ */
+export function optimizeImageUrl(url, width = 600) {
+  const src = String(url || "").trim();
+  if (!src || src.startsWith("/") || src.startsWith("data:")) return src || FALLBACK;
+  if (!src.includes("res.cloudinary.com") || !src.includes("/image/upload/")) {
+    return src;
+  }
+
+  const w = Math.max(80, Math.min(1600, Math.round(Number(width) || 600)));
+  const transform = `f_auto,q_auto:good,c_limit,w_${w}`;
+
+  // Replace existing upload transforms, or insert after /upload/
+  if (/\/image\/upload\/(?:[^/]+,)*?(?:f_auto|q_auto|w_\d+)/.test(src)) {
+    return src.replace(
+      /\/image\/upload\/[^/]+\//,
+      `/image/upload/${transform}/`
+    );
+  }
+
+  return src.replace("/image/upload/", `/image/upload/${transform}/`);
+}
+
+export function productImage(product, width = 600) {
   if (!product) return FALLBACK;
 
+  let raw = "";
   if (product.imageUrl && String(product.imageUrl).trim()) {
-    return String(product.imageUrl).trim();
+    raw = String(product.imageUrl).trim();
+  } else {
+    const firstImg = product.images?.[0];
+    if (typeof firstImg === "string" && firstImg.trim()) raw = firstImg.trim();
+    else if (firstImg?.src && String(firstImg.src).trim()) {
+      raw = String(firstImg.src).trim();
+    } else {
+      const colors = product.colorOptions || product.websiteColors || [];
+      for (const c of colors) {
+        const src = c?.imageUrl || c?.image;
+        if (src && String(src).trim()) {
+          raw = String(src).trim();
+          break;
+        }
+      }
+    }
   }
 
-  const firstImg = product.images?.[0];
-  if (typeof firstImg === "string" && firstImg.trim()) return firstImg.trim();
-  if (firstImg?.src && String(firstImg.src).trim()) {
-    return String(firstImg.src).trim();
-  }
-
-  const colors = product.colorOptions || product.websiteColors || [];
-  for (const c of colors) {
-    const src = c?.imageUrl || c?.image;
-    if (src && String(src).trim()) return String(src).trim();
-  }
-
-  return FALLBACK;
+  if (!raw) return FALLBACK;
+  return optimizeImageUrl(raw, width);
 }
 
 /** Current sell price (after sale) */

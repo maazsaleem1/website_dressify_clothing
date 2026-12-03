@@ -6,6 +6,7 @@ import { fetchProductById } from "../../helpers/firebase/inventoryService";
 import {
   formatPrice,
   productImage,
+  optimizeImageUrl,
   salePrice,
   listedPrice,
   PRODUCT_PLACEHOLDER,
@@ -82,8 +83,8 @@ export default function ProductPage() {
           (typeof data.images?.[0] === "string"
             ? data.images[0]
             : data.images?.[0]?.src) ||
-          productImage(data);
-        setMainSrc(startSrc);
+          productImage(data, 1000);
+        setMainSrc(optimizeImageUrl(startSrc, 1000));
         setGalleryIndex(0);
         setImgKey((k) => k + 1);
       }
@@ -96,13 +97,19 @@ export default function ProductPage() {
 
   const gallery = useMemo(() => {
     if (!product) return [];
+    let raw = [];
     if (product.images?.length) {
-      return product.images
+      raw = product.images
         .map((i) => (typeof i === "string" ? i : i.src))
         .filter(Boolean)
         .slice(0, 4);
     }
-    return [productImage(product)].slice(0, 4);
+    if (!raw.length) {
+      const colors = product.colorOptions || [];
+      raw = colors.map((c) => c.imageUrl || c.image).filter(Boolean).slice(0, 4);
+    }
+    if (!raw.length) raw = [productImage(product, 1000)];
+    return raw.map((src) => optimizeImageUrl(src, 1000));
   }, [product]);
 
   const sizeOptions = product?.sizeOptions || [];
@@ -130,9 +137,10 @@ export default function ProductPage() {
     if (c.disabled) return;
     setColor(c.name);
     if (c.imageUrl) {
-      setMainSrc(c.imageUrl);
+      const next = optimizeImageUrl(c.imageUrl, 1000);
+      setMainSrc(next);
       setImgKey((k) => k + 1);
-      const idx = gallery.findIndex((src) => src === c.imageUrl);
+      const idx = gallery.findIndex((src) => src === next);
       if (idx >= 0) setGalleryIndex(idx);
     }
   };
@@ -228,6 +236,10 @@ export default function ProductPage() {
               className="df-pdp-fade"
               src={showMain}
               alt={product.title}
+              width={1000}
+              height={1333}
+              fetchPriority="high"
+              decoding="async"
               onError={(e) => {
                 e.currentTarget.onerror = null;
                 e.currentTarget.src = PLACEHOLDER;
@@ -248,8 +260,12 @@ export default function ProductPage() {
                   onClick={() => selectGallery(i)}
                 >
                   <img
-                    src={src}
+                    src={optimizeImageUrl(src, 200)}
                     alt=""
+                    width={200}
+                    height={267}
+                    loading="lazy"
+                    decoding="async"
                     onError={(e) => {
                       e.currentTarget.onerror = null;
                       e.currentTarget.src = PLACEHOLDER;

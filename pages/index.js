@@ -26,8 +26,8 @@ export default function HomePage() {
       setFeatured(feature.slice(0, 4));
       const heroProduct = arrivals[0] || feature[0];
       const teaserProduct = feature[1] || feature[0] || arrivals[0];
-      setHeroSrc(heroProduct ? productImage(heroProduct) : "");
-      setTeaserSrc(teaserProduct ? productImage(teaserProduct) : "");
+      setHeroSrc(heroProduct ? productImage(heroProduct, 900) : "");
+      setTeaserSrc(teaserProduct ? productImage(teaserProduct, 800) : "");
       setLoading(false);
     })();
     return () => {
@@ -62,6 +62,10 @@ export default function HomePage() {
                 <img
                   src={heroSrc}
                   alt="Dressify look"
+                  width={900}
+                  height={1200}
+                  fetchPriority="high"
+                  decoding="async"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src =
@@ -118,6 +122,10 @@ export default function HomePage() {
               <img
                 src={teaserSrc}
                 alt="Menswear essentials"
+                width={800}
+                height={600}
+                loading="lazy"
+                decoding="async"
                 onError={(e) => {
                   e.currentTarget.onerror = null;
                   e.currentTarget.src =

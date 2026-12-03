@@ -30,9 +30,12 @@ export default function ProductCard({ product }) {
     <Link href={`/product/${product.id}`} className="df-card">
       <div className="df-card-media">
         <img
-          src={productImage(product)}
+          src={productImage(product, 480)}
           alt={product.title || product.name || "Product"}
+          width={480}
+          height={640}
           loading="lazy"
+          decoding="async"
           onError={(e) => {
             e.currentTarget.onerror = null;
             e.currentTarget.src = "/assets/images/product-placeholder.svg";

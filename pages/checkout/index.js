@@ -249,8 +249,12 @@ export default function CheckoutPage() {
                 className="df-summary-item"
               >
                 <img
-                  src={productImage(item)}
+                  src={productImage(item, 120)}
                   alt={item.title || item.productName || "Product"}
+                  width={120}
+                  height={160}
+                  loading="lazy"
+                  decoding="async"
                   onError={(e) => {
                     e.currentTarget.onerror = null;
                     e.currentTarget.src =

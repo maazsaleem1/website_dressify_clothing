@@ -69,8 +69,12 @@ export default function CartPage() {
                           className="df-cart-thumb"
                         >
                           <img
-                            src={productImage(item)}
+                            src={productImage(item, 160)}
                             alt={item.title || item.productName || "Product"}
+                            width={160}
+                            height={213}
+                            loading="lazy"
+                            decoding="async"
                             onError={(e) => {
                               e.currentTarget.onerror = null;
                               e.currentTarget.src =
