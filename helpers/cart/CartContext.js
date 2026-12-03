@@ -7,6 +7,7 @@ import {
   updateCartItem,
   removeFromCart as removeFromCartService,
   clearCart as clearCartService,
+  readLocalCart,
 } from "../firebase/cartService";
 import { getDefaultSize, getUnitPrice } from "../firebase/mapProduct";
 
@@ -36,6 +37,13 @@ const mapFirestoreItemToUi = (item) => {
   };
 };
 
+const applyItems = (items, setCartItems, setCartTotal) => {
+  const mapped = (items || []).map(mapFirestoreItemToUi);
+  setCartItems(mapped);
+  setCartTotal(mapped.reduce((a, b) => a + b.total, 0));
+  return mapped;
+};
+
 const CartProvider = (props) => {
   const [cartItems, setCartItems] = useState([]);
   const [cartTotal, setCartTotal] = useState(0);
@@ -57,13 +65,18 @@ const CartProvider = (props) => {
 
   const loadCart = async () => {
     try {
+      // Instant paint from localStorage
+      const local = readLocalCart();
+      if (local.length) {
+        applyItems(local, setCartItems, setCartTotal);
+        setLoading(false);
+      }
+
       const sessionId = getSessionId();
       if (!sessionId) return;
       const result = await getCart(sessionId);
       if (result.success) {
-        const mapped = (result.data || []).map(mapFirestoreItemToUi);
-        setCartItems(mapped);
-        setCartTotal(mapped.reduce((a, b) => a + b.total, 0));
+        applyItems(result.data || [], setCartItems, setCartTotal);
       }
     } catch (err) {
       console.error("Error loading cart:", err);
@@ -88,8 +101,8 @@ const CartProvider = (props) => {
       );
 
       if (result.success) {
+        applyItems(result.data || readLocalCart(), setCartItems, setCartTotal);
         toast.success("Product Added Successfully !");
-        await loadCart();
         return { success: true };
       }
 
@@ -108,8 +121,8 @@ const CartProvider = (props) => {
       const itemId = item.cartItemId || item.id;
       const result = await removeFromCartService(sessionId, itemId);
       if (result.success) {
+        applyItems(result.data || readLocalCart(), setCartItems, setCartTotal);
         toast.error("Product Removed Successfully !");
-        await loadCart();
       }
     } catch (err) {
       console.error(err);
@@ -142,15 +155,14 @@ const CartProvider = (props) => {
       const sessionId = getSessionId();
       const itemId = item.cartItemId;
       if (!itemId) {
-        // fallback: treat as add
         await addToCart(item, newQuantity, item.size);
         return;
       }
 
       const result = await updateCartItem(sessionId, itemId, newQuantity);
       if (result.success) {
+        applyItems(result.data || readLocalCart(), setCartItems, setCartTotal);
         toast.info("Product Quantity Updated !");
-        await loadCart();
       } else {
         toast.error(result.error || "Failed to update quantity");
       }

@@ -2,7 +2,10 @@ import { useContext, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import CartContext from "../../helpers/cart";
-import { fetchProductById } from "../../helpers/firebase/inventoryService";
+import {
+  fetchProductById,
+  getCachedProduct,
+} from "../../helpers/firebase/inventoryService";
 import {
   formatPrice,
   productImage,
@@ -15,6 +18,26 @@ import ProductReviews from "../../components/dressify/ProductReviews";
 import ProductDescription from "../../components/dressify/ProductDescription";
 
 const PLACEHOLDER = PRODUCT_PLACEHOLDER;
+
+function pickProductImage(data) {
+  const colors = data.colorOptions || [];
+  const firstColor =
+    colors.find((c) => c.available && !c.disabled) || colors[0];
+  const startSrc =
+    firstColor?.imageUrl ||
+    data.imageUrl ||
+    (typeof data.images?.[0] === "string"
+      ? data.images[0]
+      : data.images?.[0]?.src) ||
+    productImage(data, 1000);
+  return {
+    firstColor,
+    mainSrc: optimizeImageUrl(startSrc, 1000),
+    firstSize:
+      (data.sizeOptions || []).find((o) => o.available && !o.disabled)?.size ||
+      "",
+  };
+}
 
 function Accordion({ title, children, defaultOpen = false }) {
   const [open, setOpen] = useState(defaultOpen);
@@ -58,38 +81,45 @@ export default function ProductPage() {
   useEffect(() => {
     if (!id) return;
     let mounted = true;
-    (async () => {
+    setError("");
+    setAdded(false);
+
+    const applyProduct = (data) => {
+      if (!data || !mounted) return;
+      setProduct(data);
+      const picked = pickProductImage(data);
+      setSize(picked.firstSize);
+      setColor(picked.firstColor?.name || "");
+      setMainSrc(picked.mainSrc);
+      setGalleryIndex(0);
+      setImgKey((k) => k + 1);
+      setLoading(false);
+    };
+
+    const cached = getCachedProduct(String(id));
+    if (cached) {
+      applyProduct(cached);
+    } else {
       setLoading(true);
-      setError("");
-      setAdded(false);
+      setProduct(null);
+    }
+
+    (async () => {
       const result = await fetchProductById(String(id));
       if (!mounted) return;
       if (!result.success || !result.data) {
-        setError(result.error || "Product not found");
-        setProduct(null);
-      } else {
-        const data = result.data;
-        setProduct(data);
-        const opts = data.sizeOptions || [];
-        const firstOk = opts.find((o) => o.available && !o.disabled);
-        setSize(firstOk?.size || "");
-        const colors = data.colorOptions || [];
-        const firstColor =
-          colors.find((c) => c.available && !c.disabled) || colors[0];
-        setColor(firstColor?.name || "");
-        const startSrc =
-          firstColor?.imageUrl ||
-          data.imageUrl ||
-          (typeof data.images?.[0] === "string"
-            ? data.images[0]
-            : data.images?.[0]?.src) ||
-          productImage(data, 1000);
-        setMainSrc(optimizeImageUrl(startSrc, 1000));
-        setGalleryIndex(0);
-        setImgKey((k) => k + 1);
+        if (!cached) {
+          setError(result.error || "Product not found");
+          setProduct(null);
+          setLoading(false);
+        }
+        return;
       }
-      setLoading(false);
+      if (!result.cached || !cached) {
+        applyProduct(result.data);
+      }
     })();
+
     return () => {
       mounted = false;
     };

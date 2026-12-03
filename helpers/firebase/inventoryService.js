@@ -23,7 +23,43 @@ let productTypesCache = null;
 let productTypesCacheAt = 0;
 let websiteMenuCache = null;
 let websiteMenuCacheAt = 0;
-const TTL_MS = 15_000;
+/** @type {Map<string, { at: number, data: object }>} */
+const productCache = new Map();
+const TTL_MS = 5 * 60_000;
+const PRODUCT_TTL_MS = 10 * 60_000;
+const inflightProducts = new Map();
+
+function rememberProducts(items = []) {
+  const now = Date.now();
+  (items || []).forEach((p) => {
+    if (p?.id) productCache.set(String(p.id), { at: now, data: p });
+  });
+}
+
+export function getCachedProduct(id) {
+  if (!id) return null;
+  const key = String(id);
+  const hit = productCache.get(key);
+  if (hit && Date.now() - hit.at < PRODUCT_TTL_MS) return hit.data;
+  if (inventoryCache) {
+    const fromList = inventoryCache.find((p) => String(p.id) === key);
+    if (fromList) {
+      productCache.set(key, { at: Date.now(), data: fromList });
+      return fromList;
+    }
+  }
+  return null;
+}
+
+export function prefetchProduct(id) {
+  if (!id || typeof window === "undefined") return;
+  const key = String(id);
+  if (getCachedProduct(key) && productCache.get(key)) {
+    const hit = productCache.get(key);
+    if (hit && Date.now() - hit.at < PRODUCT_TTL_MS / 2) return;
+  }
+  fetchProductById(key).catch(() => {});
+}
 
 /**
  * @param {{
@@ -76,6 +112,8 @@ export const fetchInventory = async (opts = {}) => {
       .map(mapPosProductToMultikart)
       .filter(Boolean);
 
+    rememberProducts(items);
+
     if (!categoryId && !categorySlug && !isNew && !q && !limit && !productType) {
       inventoryCache = items;
       inventoryCacheAt = Date.now();
@@ -120,19 +158,44 @@ export const fetchWebsiteMenu = async ({ force = false } = {}) => {
 export const fetchProductById = async (id) => {
   try {
     if (!id) return { success: false, error: "Missing product id", data: null };
-    if (String(id) === "0") {
+    const key = String(id);
+    if (key === "0") {
       return { success: false, error: "Product not found", data: null };
     }
 
-    const result = await fetchPosProduct(String(id));
-    const mapped = mapPosProductToMultikart(result.product);
-    if (!mapped) {
-      return { success: false, error: "Product not found", data: null };
+    const cached = getCachedProduct(key);
+    if (cached) {
+      return { success: true, data: cached, cached: true };
     }
-    return { success: true, data: mapped, shop: result.shop };
+
+    if (inflightProducts.has(key)) {
+      return inflightProducts.get(key);
+    }
+
+    const request = (async () => {
+      const result = await fetchPosProduct(key);
+      const mapped = mapPosProductToMultikart(result.product);
+      if (!mapped) {
+        return { success: false, error: "Product not found", data: null };
+      }
+      rememberProducts([mapped]);
+      return { success: true, data: mapped, shop: result.shop };
+    })();
+
+    inflightProducts.set(key, request);
+    try {
+      return await request;
+    } finally {
+      inflightProducts.delete(key);
+    }
   } catch (error) {
     console.error("Error fetching POS product:", error);
-    return { success: false, error: error.message, data: null };
+    const fallback = getCachedProduct(id);
+    return {
+      success: Boolean(fallback),
+      error: error.message,
+      data: fallback,
+    };
   }
 };
 

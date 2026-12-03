@@ -36,6 +36,8 @@ async function posFetch(path, params = {}) {
   const res = await fetch(buildUrl(path, params), {
     method: "GET",
     headers: { Accept: "application/json" },
+    // Browser HTTP cache helps repeat visits; catalog is public.
+    cache: "default",
   });
   const data = await parseJsonSafe(res);
   if (!res.ok) {

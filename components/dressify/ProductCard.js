@@ -5,9 +5,14 @@ import {
   salePrice,
   listedPrice,
 } from "./format";
+import { prefetchProduct } from "../../helpers/firebase/inventoryService";
 
 export default function ProductCard({ product }) {
   if (!product) return null;
+
+  const warm = () => {
+    if (product.id) prefetchProduct(product.id);
+  };
   const current = salePrice(product);
   const before = listedPrice(product);
   const onSale =
@@ -27,7 +32,13 @@ export default function ProductCard({ product }) {
   const isNew = !!product.isNewArrival || !!product.new;
 
   return (
-    <Link href={`/product/${product.id}`} className="df-card">
+    <Link
+      href={`/product/${product.id}`}
+      className="df-card"
+      onMouseEnter={warm}
+      onFocus={warm}
+      onTouchStart={warm}
+    >
       <div className="df-card-media">
         <img
           src={productImage(product, 480)}
