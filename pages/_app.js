@@ -11,8 +11,16 @@ export default function MyApp({ Component, pageProps }) {
     <>
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>Dressify - Clothing Store</title>
-        <link rel="icon" href="/assets/images/favicon/1.png" />
+        <title>Dressify Mens Clothing</title>
+        <meta
+          name="description"
+          content="Dressify Mens Clothing — contemporary men's fashion in Pakistan. Shop online with Cash on Delivery and EasyPaisa."
+        />
+        <meta property="og:site_name" content="Dressify Mens Clothing" />
+        <meta property="og:title" content="Dressify Mens Clothing" />
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="alternate icon" href="/favicon.png" type="image/png" />
+        <link rel="apple-touch-icon" href="/favicon.png" />
       </Head>
       <CartContextProvider>
         <SiteLayout>
