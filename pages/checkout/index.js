@@ -4,7 +4,6 @@ import { useRouter } from "next/router";
 import { toast } from "react-toastify";
 import CartContext from "../../helpers/cart";
 import { createOrder } from "../../helpers/orderService";
-import { sendOrderConfirmationEmail } from "../../helpers/emailService";
 import {
   PAKISTAN_COUNTRY,
   PAKISTAN_STATES,
@@ -100,22 +99,7 @@ export default function CheckoutPage() {
         return;
       }
 
-      try {
-        const emailResult = await sendOrderConfirmationEmail(
-          result.data,
-          orderItems,
-          costs,
-          customerInfo
-        );
-        if (!emailResult?.success) {
-          console.warn("Order email failed:", emailResult?.error);
-          toast.info("Order placed — confirmation email could not be sent");
-        }
-      } catch (err) {
-        console.warn("Order email failed:", err);
-        toast.info("Order placed — confirmation email could not be sent");
-      }
-
+      // Emails (customer + owner) are sent by POS EmailJS — not from the browser.
       await cart.clearCart();
       toast.success("Order placed successfully");
       router.push({

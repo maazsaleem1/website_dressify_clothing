@@ -16,6 +16,7 @@ import {
 } from "../../components/dressify/format";
 import ProductReviews from "../../components/dressify/ProductReviews";
 import ProductDescription from "../../components/dressify/ProductDescription";
+import ProductSizeGuide from "../../components/dressify/ProductSizeGuide";
 
 const PLACEHOLDER = PRODUCT_PLACEHOLDER;
 
@@ -388,8 +389,11 @@ export default function ProductPage() {
                 {sizeHint ? (
                   <p className="df-size-hint">Please select an available size</p>
                 ) : null}
+                <ProductSizeGuide sizeGuide={product.sizeGuide} />
               </div>
-            ) : null}
+            ) : (
+              <ProductSizeGuide sizeGuide={product.sizeGuide} />
+            )}
 
             <div className="df-pdp-actions">
               {!canBuy ? (

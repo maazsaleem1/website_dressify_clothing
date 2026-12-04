@@ -86,7 +86,6 @@ export const createOrder = async (
       tax,
       totalAmount,
       sendEmail: true,
-      notes: customerInfo.notes || "",
     };
 
     const data = await createPosOrder(payload);

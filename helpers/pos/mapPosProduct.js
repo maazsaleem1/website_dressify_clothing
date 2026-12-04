@@ -205,6 +205,42 @@ function buildPricing(p) {
 }
 
 /**
+ * POS size chart for PDP measurement table. null → hide UI.
+ */
+function mapSizeGuide(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const columns = Array.isArray(raw.columns)
+    ? raw.columns.map((c) => String(c || "").trim()).filter(Boolean)
+    : [];
+  const rows = Array.isArray(raw.rows)
+    ? raw.rows
+        .filter((r) => r && typeof r === "object")
+        .map((r) => {
+          const row = {};
+          columns.forEach((col) => {
+            const val = r[col];
+            row[col] = val == null || val === "" ? "" : String(val);
+          });
+          return row;
+        })
+        .filter((r) => columns.some((col) => r[col]))
+    : [];
+  if (!columns.length || !rows.length) return null;
+
+  const unitRaw = String(raw.unit || "").toLowerCase();
+  const unit = unitRaw === "cm" ? "cm" : unitRaw === "inches" ? "inches" : raw.unit || null;
+
+  return {
+    id: raw.id ? String(raw.id) : "",
+    name: String(raw.name || "").trim(),
+    categoryLabel: raw.categoryLabel != null ? String(raw.categoryLabel) : null,
+    unit,
+    columns,
+    rows,
+  };
+}
+
+/**
  * Map POS public product → Dressify UI (no stock/piece counts for display).
  */
 export function mapPosProductToMultikart(p) {
@@ -213,6 +249,7 @@ export function mapPosProductToMultikart(p) {
   const images = normalizeImages(p);
   const sizeOptions = buildSizeOptions(p);
   const colorOptions = buildColorOptions(p);
+  const sizeGuide = mapSizeGuide(p.sizeGuide);
   const websiteSizes = Array.isArray(p.websiteSizes)
     ? p.websiteSizes.map(String)
     : sizeOptions.filter((o) => o.available).map((o) => o.size);
@@ -275,6 +312,7 @@ export function mapPosProductToMultikart(p) {
     colorOptions,
     sizes: sizeOptions.map((o) => o.size),
     sizeOptions,
+    sizeGuide,
     websiteSizes,
     inStock: canBuy,
     isNewArrival: !!p.isNewArrival,

@@ -1,20 +1,20 @@
-# Dressify / Website ↔ POS Integration Guide
+# Dressify website ↔ POS Integration Guide
 
-Yeh document **website (Dressify) codebase** ke liye hai.  
-Goal: Catalog + orders + reviews **Market POS MongoDB public API** se.
+Catalog, checkout, reviews, menu, and size guides come from **Market POS** public API.  
+Cart is **localStorage only** (no Firebase). Order emails are sent by **POS EmailJS**, not the browser.
 
-## Status (implemented)
+## Status (current)
 
-- [x] `helpers/pos/pos-api.js` — public GET/POST (products, categories, types, orders, reviews)
-- [x] `helpers/pos/mapPosProduct.js` — POS → website product model
-- [x] `helpers/firebase/inventoryService.js` — POS catalog (same exports)
-- [x] Checkout → `POST /api/public/orders` (`sendEmail: true`) + website EmailJS fallback (POS `EMAILJS_*` abhi missing)
-- [x] PDP reviews → `GET` / `POST /api/public/reviews`
-- [x] Firebase `orders` / `reviews` writes removed
-- [ ] Cart still Firebase session (`carts`) — optional later
-- [ ] Contact / sliders — optional Firebase
+- [x] `helpers/pos/pos-api.js` — public GET/POST
+- [x] `helpers/pos/mapPosProduct.js` — includes `sizeGuide`
+- [x] `helpers/inventoryService.js` — POS catalog + cache
+- [x] Checkout → `POST /api/public/orders` with `sendEmail: true`
+- [x] Client EmailJS **removed** (POS sends customer + owner mail)
+- [x] PDP reviews → POS reviews API
+- [x] Cart → `helpers/cart/cartStorage.js` (local)
+- [x] Firebase removed from website
 
-## Env (`.env.local`)
+## Env (website `.env.local` / Netlify)
 
 ```env
 NEXT_PUBLIC_POS_API_URL=https://sale-pos-eta.vercel.app
@@ -30,11 +30,9 @@ NEXT_PUBLIC_POS_SHOP_ID=6a54e5cc233ddea89b76662c
 
 Shop ID: POS → Settings → Copy.
 
-## Netlify / CORS
+**Do not** put `EMAILJS_*` on the website. See [`WEBSITE_ORDER_EMAILS.md`](./WEBSITE_ORDER_EMAILS.md).
 
-Build-time bake `NEXT_PUBLIC_*`, then Drop upload.
-
-POS:
+## CORS (POS)
 
 ```env
 PUBLIC_WEBSITE_ORIGINS=https://dressifyclothing.com,https://www.dressifyclothing.com,http://localhost:3000
@@ -44,46 +42,38 @@ PUBLIC_WEBSITE_ORIGINS=https://dressifyclothing.com,https://www.dressifyclothing
 
 | Endpoint | Use |
 |---|---|
-| `GET /api/public/products?shopId=` | Product list / detail / filters |
+| `GET /api/public/products?shopId=` | List / detail / filters (`sizeGuide` on product) |
 | `GET /api/public/categories?shopId=` | Categories |
 | `GET /api/public/product-types?shopId=` | Type chips |
-| `GET /api/public/website-categories?shopId=` | Nested menu tree (side drawer) |
-| `GET /api/public/products?categorySlug=` | Menu category filter (subtree) |
-| `GET /api/public/products?newArrival=true` | New Arrival products |
-| `POST /api/public/orders` | Checkout (email required) |
-| `GET /api/public/reviews?shopId=&productId=` | Approved reviews |
-| `POST /api/public/reviews` | Submit review → `pending` |
+| `GET /api/public/website-categories?shopId=` | Nested menu (drawer) |
+| `GET /api/public/products?categorySlug=` | Menu category filter |
+| `GET /api/public/products?newArrival=true` | New arrivals |
+| `POST /api/public/orders` | Checkout (`customer.email` + `sendEmail: true`) |
+| `GET` / `POST /api/public/reviews` | Reviews |
 
 **Orders:** Server sets `orderNumber` (`ORD-…`), `status: Pending`.  
-Admin: POS → Online orders (`Pending → Accepted → Shipped → Delivered` / `Cancelled`).  
-**Accept** cuts stock by `productId` + `size` / `color`.
+Admin: POS → Online orders.
 
-**Reviews:** Admin POS → Reviews (approve / reject / delete).
-
-## Website checklist
-
-- [x] Checkout → `POST /api/public/orders` with `customer.email`
-- [x] PDP form → `POST /api/public/reviews`
-- [x] PDP list → `GET /api/public/reviews?productId=` (approved)
-- [ ] CORS: POS `PUBLIC_WEBSITE_ORIGINS` includes website domain
-- [x] Remove Firebase orders / reviews writes
+**Size guide:** When POS attaches a chart + show ON → `product.sizeGuide`; else `null` (PDP hides section).
 
 ## Code map
 
-| Call | Now |
+| Call | Path |
 |---|---|
-| `createOrder()` | `helpers/firebase/orderService.js` → POS |
-| `getProductReviews()` / `submitReview()` | → POS |
-| `fetchInventory()` / `fetchProductById()` | → POS catalog |
+| `createOrder()` | `helpers/orderService.js` → POS |
+| Reviews | `helpers/reviewService.js` → POS |
+| Catalog | `helpers/inventoryService.js` → POS |
+| Cart | `helpers/cart/cartStorage.js` |
+
+## Confirmed against live POS
+
+- Products API `200` + `sizeGuide` when configured
+- Orders API `201` with full payload
+- Details: [`WEBSITE_ORDER_EMAILS.md`](./WEBSITE_ORDER_EMAILS.md)
 
 ## Test
 
-```bash
-curl "https://sale-pos-eta.vercel.app/api/public/products?shopId=6a54e5cc233ddea89b76662c"
-curl "https://sale-pos-eta.vercel.app/api/public/reviews?shopId=6a54e5cc233ddea89b76662c&productId=PRODUCT_ID"
-```
-
-Place a test order from `/checkout` → confirm in POS **Online orders**.
-
-**Note (live POS):** `GET/POST /api/public/products` works on `sale-pos-eta.vercel.app`.  
-`/api/public/orders` and `/api/public/reviews` currently **404** until that POS deploy includes those routes — then website checkout/reviews will work without further website changes.
+1. `npm run dev` with `.env.local` POS URL + shop ID  
+2. Place COD order with a real email you can check  
+3. Confirm order in POS → Online orders  
+4. Confirm customer + owner emails (POS EmailJS env must be set)
