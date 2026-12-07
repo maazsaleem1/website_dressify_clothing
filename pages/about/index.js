@@ -89,7 +89,7 @@ export default function AboutPage() {
               <div>
                 <dt>Phone</dt>
                 <dd>
-                  <a href="tel:+923343092263">+92 334 3092263</a>
+                  <a href="tel:+923292176934">+92 329 2176934</a>
                 </dd>
               </div>
               <div>

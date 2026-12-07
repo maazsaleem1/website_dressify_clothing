@@ -17,6 +17,10 @@ import {
 import ProductReviews from "../../components/dressify/ProductReviews";
 import ProductDescription from "../../components/dressify/ProductDescription";
 import ProductSizeGuide from "../../components/dressify/ProductSizeGuide";
+import {
+  productWhatsAppMessage,
+  whatsAppUrl,
+} from "../../helpers/whatsapp";
 
 const PLACEHOLDER = PRODUCT_PLACEHOLDER;
 
@@ -443,6 +447,22 @@ export default function ProductPage() {
                 </span>
               </button>
 
+              <a
+                className="df-btn df-btn-pill df-btn-outline df-btn-wa"
+                href={whatsAppUrl(
+                  productWhatsAppMessage({
+                    title: product.title,
+                    color: color || "",
+                    size: size || "",
+                    price: formatPrice(current),
+                    url: `https://dressifyclothing.com/product/${product.id}`,
+                  })
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                Ask on WhatsApp
+              </a>
             </div>
           </div>
 

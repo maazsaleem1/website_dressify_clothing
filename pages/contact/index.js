@@ -1,4 +1,10 @@
+import { whatsAppUrl } from "../../helpers/whatsapp";
+
 export default function ContactPage() {
+  const waHref = whatsAppUrl(
+    "Hi Dressify, I have a question about sizing / an order."
+  );
+
   return (
     <div className="df-container" style={{ paddingBottom: "3.5rem" }}>
       <div className="df-page-title">
@@ -13,7 +19,12 @@ export default function ContactPage() {
             Dressify Mens Clothing, Pakistan — men&apos;s streetwear only.
           </p>
           <p>
-            <a href="tel:+923343092263">+92 334 3092263</a>
+            <a href="tel:+923292176934">+92 329 2176934</a>
+          </p>
+          <p>
+            <a href={waHref} target="_blank" rel="noopener noreferrer">
+              WhatsApp: +92 329 2176934
+            </a>
           </p>
           <p>
             <a href="mailto:support@dressify.com">support@dressify.com</a>

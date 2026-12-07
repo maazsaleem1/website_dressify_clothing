@@ -9,7 +9,7 @@ const ORG = {
   image: "https://dressifyclothing.com/favicon.png",
   description:
     "Dressify Mens Clothing is a contemporary men's fashion storefront in Pakistan. We sell men's streetwear including pants, t-shirts, and casual wear with Cash on Delivery nationwide.",
-  telephone: "+923343092263",
+  telephone: "+923292176934",
   email: "support@dressify.com",
   areaServed: {
     "@type": "Country",
