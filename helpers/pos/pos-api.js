@@ -33,11 +33,12 @@ function buildUrl(path, params = {}) {
 }
 
 async function posFetch(path, params = {}) {
+  const isServer = typeof window === "undefined";
   const res = await fetch(buildUrl(path, params), {
     method: "GET",
     headers: { Accept: "application/json" },
-    // Browser HTTP cache helps repeat visits; catalog is public.
-    cache: "default",
+    // Server (ISR/home build): reuse briefly. Browser: default + our JS cache.
+    cache: isServer ? "force-cache" : "default",
   });
   const data = await parseJsonSafe(res);
   if (!res.ok) {

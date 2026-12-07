@@ -20,7 +20,7 @@ export function optimizeImageUrl(url, width = 600) {
   }
 
   const w = Math.max(80, Math.min(1600, Math.round(Number(width) || 600)));
-  const transform = `f_auto,q_auto:good,c_limit,w_${w}`;
+  const transform = `f_auto,q_auto:eco,c_limit,w_${w},dpr_auto`;
 
   // Replace existing upload transforms, or insert after /upload/
   if (/\/image\/upload\/(?:[^/]+,)*?(?:f_auto|q_auto|w_\d+)/.test(src)) {

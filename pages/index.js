@@ -1,42 +1,23 @@
-import { useEffect, useState } from "react";
+import Head from "next/head";
 import Link from "next/link";
 import ProductCard from "../components/dressify/ProductCard";
 import { productImage } from "../components/dressify/format";
 import { fetchInventory } from "../helpers/inventoryService";
 
-export default function HomePage() {
-  const [newArrivals, setNewArrivals] = useState([]);
-  const [featured, setFeatured] = useState([]);
-  const [heroSrc, setHeroSrc] = useState("");
-  const [teaserSrc, setTeaserSrc] = useState("");
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let mounted = true;
-    (async () => {
-      setLoading(true);
-      const [fresh, all] = await Promise.all([
-        fetchInventory({ newArrival: true, limit: 8 }),
-        fetchInventory({ limit: 8 }),
-      ]);
-      if (!mounted) return;
-      const arrivals = fresh.data || [];
-      const feature = all.data || [];
-      setNewArrivals(arrivals.length ? arrivals.slice(0, 4) : feature.slice(0, 4));
-      setFeatured(feature.slice(0, 4));
-      const heroProduct = arrivals[0] || feature[0];
-      const teaserProduct = feature[1] || feature[0] || arrivals[0];
-      setHeroSrc(heroProduct ? productImage(heroProduct, 900) : "");
-      setTeaserSrc(teaserProduct ? productImage(teaserProduct, 800) : "");
-      setLoading(false);
-    })();
-    return () => {
-      mounted = false;
-    };
-  }, []);
-
+export default function HomePage({
+  newArrivals = [],
+  featured = [],
+  heroSrc = "",
+  teaserSrc = "",
+}) {
   return (
     <>
+      <Head>
+        {heroSrc ? (
+          <link rel="preload" as="image" href={heroSrc} fetchPriority="high" />
+        ) : null}
+      </Head>
+
       <section className="df-hero">
         <div className="df-container df-hero-grid">
           <div className="df-hero-copy df-fade-up">
@@ -62,8 +43,8 @@ export default function HomePage() {
                 <img
                   src={heroSrc}
                   alt="Dressify look"
-                  width={900}
-                  height={1200}
+                  width={720}
+                  height={960}
                   fetchPriority="high"
                   decoding="async"
                   onError={(e) => {
@@ -92,13 +73,7 @@ export default function HomePage() {
             </div>
             <Link href="/shop?newArrival=1">View all</Link>
           </div>
-          {loading ? (
-            <div className="df-grid df-skeleton-grid">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="df-skel" />
-              ))}
-            </div>
-          ) : newArrivals.length === 0 ? (
+          {newArrivals.length === 0 ? (
             <div className="df-empty">
               <div className="df-empty-box">
                 <h3>Coming soon</h3>
@@ -107,8 +82,8 @@ export default function HomePage() {
             </div>
           ) : (
             <div className="df-grid">
-              {newArrivals.map((p) => (
-                <ProductCard key={p.id} product={p} />
+              {newArrivals.map((p, i) => (
+                <ProductCard key={p.id} product={p} priority={i < 2} />
               ))}
             </div>
           )}
@@ -122,8 +97,8 @@ export default function HomePage() {
               <img
                 src={teaserSrc}
                 alt="Menswear essentials"
-                width={800}
-                height={600}
+                width={640}
+                height={480}
                 loading="lazy"
                 decoding="async"
                 onError={(e) => {
@@ -159,19 +134,11 @@ export default function HomePage() {
             </div>
             <Link href="/shop">View all</Link>
           </div>
-          {loading ? (
-            <div className="df-grid df-skeleton-grid">
-              {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="df-skel" />
-              ))}
-            </div>
-          ) : (
-            <div className="df-grid">
-              {featured.map((p) => (
-                <ProductCard key={p.id} product={p} />
-              ))}
-            </div>
-          )}
+          <div className="df-grid">
+            {featured.map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
         </div>
       </section>
 
@@ -208,4 +175,42 @@ export default function HomePage() {
       </section>
     </>
   );
+}
+
+/** Build-time + ISR — first visit gets HTML with products (no empty wait). */
+export async function getStaticProps() {
+  try {
+    const [fresh, all] = await Promise.all([
+      fetchInventory({ newArrival: true, limit: 4 }),
+      fetchInventory({ limit: 4 }),
+    ]);
+    const arrivals = fresh.data || [];
+    const feature = all.data || [];
+    const newArrivals =
+      arrivals.length > 0 ? arrivals.slice(0, 4) : feature.slice(0, 4);
+    const featured = feature.slice(0, 4);
+    const heroProduct = newArrivals[0] || featured[0] || null;
+    const teaserProduct = featured[1] || featured[0] || newArrivals[0] || null;
+
+    return {
+      props: {
+        newArrivals,
+        featured,
+        heroSrc: heroProduct ? productImage(heroProduct, 720) : "",
+        teaserSrc: teaserProduct ? productImage(teaserProduct, 640) : "",
+      },
+      revalidate: 120,
+    };
+  } catch (err) {
+    console.error("Home getStaticProps:", err);
+    return {
+      props: {
+        newArrivals: [],
+        featured: [],
+        heroSrc: "",
+        teaserSrc: "",
+      },
+      revalidate: 60,
+    };
+  }
 }

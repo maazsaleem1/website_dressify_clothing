@@ -7,7 +7,7 @@ import {
 } from "./format";
 import { prefetchProduct } from "../../helpers/inventoryService";
 
-export default function ProductCard({ product }) {
+export default function ProductCard({ product, priority = false }) {
   if (!product) return null;
 
   const warm = () => {
@@ -41,12 +41,13 @@ export default function ProductCard({ product }) {
     >
       <div className="df-card-media">
         <img
-          src={productImage(product, 480)}
+          src={productImage(product, priority ? 480 : 360)}
           alt={product.title || product.name || "Product"}
-          width={480}
-          height={640}
-          loading="lazy"
+          width={360}
+          height={480}
+          loading={priority ? "eager" : "lazy"}
           decoding="async"
+          fetchPriority={priority ? "high" : "auto"}
           onError={(e) => {
             e.currentTarget.onerror = null;
             e.currentTarget.src = "/assets/images/product-placeholder.svg";

@@ -23,11 +23,17 @@ class MyDocument extends Document {
           />
           <link rel="dns-prefetch" href="https://res.cloudinary.com" />
           <link
-            href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Sora:wght@400;600;700&display=swap"
+            rel="preconnect"
+            href="https://sale-pos-eta.vercel.app"
+            crossOrigin="anonymous"
+          />
+          <link rel="dns-prefetch" href="https://sale-pos-eta.vercel.app" />
+          <link
+            href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,600;9..40,700&family=Sora:wght@600;700&display=swap"
             rel="stylesheet"
           />
           <link
-            href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block"
+            href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=swap"
             rel="stylesheet"
           />
         </Head>

@@ -14,7 +14,8 @@ export default function SiteHeader() {
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [menu, setMenu] = useState([]);
-  const [menuLoading, setMenuLoading] = useState(true);
+  const [menuLoading, setMenuLoading] = useState(false);
+  const [menuLoaded, setMenuLoaded] = useState(false);
   const [pulse, setPulse] = useState(false);
 
   useEffect(() => {
@@ -26,19 +27,22 @@ export default function SiteHeader() {
     return () => window.removeEventListener("dressify:cart-pulse", onPulse);
   }, []);
 
+  // Load menu only when drawer opens — don't block first paint
   useEffect(() => {
+    if (!drawerOpen || menuLoaded) return;
     let mounted = true;
     (async () => {
       setMenuLoading(true);
       const res = await fetchWebsiteMenu();
       if (!mounted) return;
       setMenu(res.data || []);
+      setMenuLoaded(true);
       setMenuLoading(false);
     })();
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [drawerOpen, menuLoaded]);
 
   const closeDrawer = useCallback(() => setDrawerOpen(false), []);
 
