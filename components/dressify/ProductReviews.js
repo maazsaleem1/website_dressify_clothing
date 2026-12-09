@@ -79,7 +79,7 @@ export default function ProductReviews({ productId, productName }) {
       toast.error(result.error || "Could not submit review");
       return;
     }
-    toast.success("Thanks — your review is pending approval");
+    toast.success("Thanks — your review will appear after approval");
     setForm({
       customerName: "",
       customerEmail: "",
@@ -124,7 +124,7 @@ export default function ProductReviews({ productId, productName }) {
       <form className="df-review-form" onSubmit={onSubmit}>
         <h3>Write a review</h3>
         <p className="df-review-form-hint">
-          Reviews appear after POS admin approval.
+          Your review will appear after it has been approved.
         </p>
 
         <div className="df-field">

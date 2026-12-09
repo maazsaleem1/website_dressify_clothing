@@ -13,6 +13,15 @@ export default function HomePage({
   return (
     <>
       <Head>
+        <title>Dressify – Men&apos;s Streetwear in Pakistan | Cash on Delivery</title>
+        <meta
+          name="description"
+          content="Dressify Mens Clothing — contemporary men's streetwear in Pakistan. Pants, tees, and everyday essentials with Cash on Delivery."
+        />
+        <meta
+          property="og:title"
+          content="Dressify – Men's Streetwear in Pakistan | Cash on Delivery"
+        />
         {heroSrc ? (
           <link rel="preload" as="image" href={heroSrc} fetchPriority="high" />
         ) : null}
@@ -21,7 +30,7 @@ export default function HomePage({
       <section className="df-hero">
         <div className="df-container df-hero-grid">
           <div className="df-hero-copy df-fade-up">
-            <span className="df-eyebrow">Drop 01 / Pakistan</span>
+            <span className="df-eyebrow">New season · Pakistan</span>
             <h1>Dressify</h1>
             <p>
               Contemporary menswear built in heavyweight combed cotton and
@@ -77,7 +86,7 @@ export default function HomePage({
             <div className="df-empty">
               <div className="df-empty-box">
                 <h3>Coming soon</h3>
-                <p>Mark products as New Arrival in POS to show them here.</p>
+                <p>New pieces are on the way. Check back soon.</p>
               </div>
             </div>
           ) : (
@@ -112,7 +121,7 @@ export default function HomePage({
             )}
           </div>
           <div className="df-teaser-copy">
-            <span className="df-eyebrow">Category tree</span>
+            <span className="df-eyebrow">Shop by category</span>
             <h2>Menswear Essentials</h2>
             <p>
               From dropshoulder tees to relaxed trousers — browse the full menu
@@ -129,7 +138,7 @@ export default function HomePage({
         <div className="df-container">
           <div className="df-section-head">
             <div>
-              <span className="df-eyebrow">Selected</span>
+              <span className="df-eyebrow">Our picks</span>
               <h2>Featured Pieces</h2>
             </div>
             <Link href="/shop">View all</Link>

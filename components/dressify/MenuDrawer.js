@@ -1,5 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+
+/** Hide categories with 0 products (keep parents that still have stocked children). */
+function pruneEmptyMenu(nodes) {
+  if (!Array.isArray(nodes)) return [];
+  return nodes
+    .map((node) => {
+      const children = pruneEmptyMenu(node.children || []);
+      const count = Number(node.productCount) || 0;
+      const isSpecial =
+        node.special === "newArrival" || node.slug === "new-arrival";
+      if (isSpecial || count > 0 || children.length > 0) {
+        return { ...node, children };
+      }
+      return null;
+    })
+    .filter(Boolean);
+}
 
 function MenuNode({ node, depth, onSelect }) {
   const kids = node.children || [];
@@ -69,6 +86,11 @@ export default function MenuDrawer({
   loading,
   onSelect,
 }) {
+  const visibleCategories = useMemo(
+    () => pruneEmptyMenu(categories || []),
+    [categories]
+  );
+
   useEffect(() => {
     if (!open) return undefined;
     const prev = document.body.style.overflow;
@@ -104,7 +126,7 @@ export default function MenuDrawer({
         <nav className="df-drawer-nav" aria-label="Shop categories">
           {loading ? (
             <p className="df-drawer-status">Loading menu…</p>
-          ) : (categories || []).length === 0 ? (
+          ) : visibleCategories.length === 0 ? (
             <p className="df-drawer-status">
               Menu not available yet. Browse{" "}
               <Link href="/shop" onClick={onClose}>
@@ -113,7 +135,7 @@ export default function MenuDrawer({
               .
             </p>
           ) : (
-            (categories || []).map((node) => (
+            visibleCategories.map((node) => (
               <MenuNode
                 key={node.id || node.slug}
                 node={node}

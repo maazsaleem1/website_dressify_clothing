@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from "react";
+import Head from "next/head";
 import { useRouter } from "next/router";
 import Link from "next/link";
 import CartContext from "../../helpers/cart";
@@ -245,8 +246,23 @@ export default function ProductPage() {
     );
   }
 
+  const productTitle = `${product.title} | Dressify`;
+  const productDesc =
+    (product.shortDescription || product.description || "")
+      .replace(/[#*_`]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 155) ||
+    `Shop ${product.title} at Dressify Mens Clothing. Cash on Delivery across Pakistan.`;
+
   return (
     <div className="df-container df-pdp-page">
+      <Head>
+        <title>{productTitle}</title>
+        <meta name="description" content={productDesc} />
+        <meta property="og:title" content={productTitle} />
+        {showMain ? <meta property="og:image" content={showMain} /> : null}
+      </Head>
       <nav className="df-breadcrumb" aria-label="Breadcrumb">
         <Link href="/">Home</Link>
         <span>/</span>

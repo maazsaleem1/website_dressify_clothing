@@ -8,7 +8,7 @@ export default function AboutPage() {
         <title>About Dressify Mens Clothing</title>
         <meta
           name="description"
-          content="Dressify Mens Clothing is a men's fashion brand in Pakistan. Contemporary streetwear, pants, and tees — not women's ethnic wear. Cash on Delivery nationwide."
+          content="Dressify Mens Clothing is a men's fashion brand in Pakistan. Contemporary streetwear, pants, and tees with Cash on Delivery nationwide."
         />
         <meta property="og:title" content="About Dressify Mens Clothing" />
         <link rel="canonical" href="https://dressifyclothing.com/about" />

@@ -1,4 +1,5 @@
 import { useContext, useEffect, useMemo, useState } from "react";
+import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
 import { toast } from "react-toastify";
@@ -10,8 +11,10 @@ import {
   getCitiesForState,
 } from "../../helpers/pakistanLocations";
 import { formatPrice, productImage } from "../../components/dressify/format";
-
-const SHIPPING = 249;
+import {
+  amountToFreeShipping,
+  getShippingFee,
+} from "../../helpers/shipping";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -22,12 +25,14 @@ export default function CheckoutPage() {
   const [state, setState] = useState("");
   const [city, setCity] = useState("");
   const cities = useMemo(() => getCitiesForState(state), [state]);
+  const shipping = getShippingFee(cartTotal);
+  const toFree = amountToFreeShipping(cartTotal);
 
   useEffect(() => {
     setCity("");
   }, [state]);
 
-  const grandTotal = cartTotal + SHIPPING;
+  const grandTotal = cartTotal + shipping;
 
   const onSubmit = async (e) => {
     e.preventDefault();
@@ -85,7 +90,7 @@ export default function CheckoutPage() {
       const orderItems = cart.getOrderItems
         ? cart.getOrderItems()
         : items;
-      const costs = { shipping: SHIPPING, tax: 0, total: grandTotal };
+      const costs = { shipping, tax: 0, total: grandTotal };
 
       const result = await createOrder(
         orderItems,
@@ -138,9 +143,16 @@ export default function CheckoutPage() {
 
   return (
     <div className="df-container">
+      <Head>
+        <title>Checkout | Dressify Mens Clothing</title>
+        <meta
+          name="description"
+          content="Complete your Dressify order with Cash on Delivery. Free shipping on orders over Rs. 2,999."
+        />
+      </Head>
       <div className="df-page-title">
         <h1>Checkout</h1>
-        <p>Cash on Delivery only</p>
+        <p>Cash on Delivery · Rs. 249 standard shipping, free over Rs. 2,999</p>
       </div>
 
       <form className="df-checkout" onSubmit={onSubmit}>
@@ -268,12 +280,17 @@ export default function CheckoutPage() {
             </div>
             <div className="df-summary-row">
               <span>Shipping</span>
-              <span>{formatPrice(SHIPPING)}</span>
+              <span>{shipping === 0 ? "Free" : formatPrice(shipping)}</span>
             </div>
             <div className="df-summary-row total">
               <span>Total</span>
               <span>{formatPrice(grandTotal)}</span>
             </div>
+            {toFree > 0 ? (
+              <p className="df-cart-note" style={{ marginTop: "0.75rem" }}>
+                Add {formatPrice(toFree)} more for FREE shipping.
+              </p>
+            ) : null}
           </div>
           <button
             type="submit"

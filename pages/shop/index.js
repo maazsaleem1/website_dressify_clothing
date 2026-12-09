@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Head from "next/head";
 import { useRouter } from "next/router";
 import ProductCard from "../../components/dressify/ProductCard";
 import {
@@ -19,6 +20,7 @@ function findMenuNode(nodes, slug) {
 
 export default function ShopPage() {
   const router = useRouter();
+  const searchInputRef = useRef(null);
   const productType = router.query.type ? String(router.query.type) : "";
   const categorySlug = router.query.categorySlug
     ? String(router.query.categorySlug)
@@ -27,6 +29,8 @@ export default function ShopPage() {
     router.query.newArrival === "1" ||
     router.query.newArrival === "true" ||
     categorySlug === "new-arrival";
+  const focusSearch =
+    router.query.focus === "search" || router.query.focus === "1";
 
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
@@ -71,6 +75,18 @@ export default function ShopPage() {
     };
   }, [productType, categorySlug, newArrival, search]);
 
+  useEffect(() => {
+    if (!focusSearch || !router.isReady) return;
+    const t = window.setTimeout(() => {
+      searchInputRef.current?.focus();
+      searchInputRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+    }, 80);
+    return () => window.clearTimeout(t);
+  }, [focusSearch, router.isReady]);
+
   const title = useMemo(() => {
     if (newArrival) return "New Arrival";
     if (categorySlug) {
@@ -81,6 +97,15 @@ export default function ShopPage() {
     const t = productTypes.find((x) => String(x.value) === productType);
     return t?.label || productType;
   }, [productType, productTypes, categorySlug, newArrival, menu]);
+
+  const pageTitle =
+    title === "Shop"
+      ? "Shop Men's Clothing | Dressify"
+      : `${title} | Dressify Mens Clothing`;
+  const pageDesc =
+    title === "Shop"
+      ? "Shop Dressify men's streetwear in Pakistan — pants, tees, and everyday essentials. Cash on Delivery."
+      : `Shop ${title} at Dressify Mens Clothing. Cash on Delivery across Pakistan.`;
 
   const clearFilters = () => {
     router.push({ pathname: "/shop" }, undefined, { shallow: true });
@@ -101,6 +126,11 @@ export default function ShopPage() {
 
   return (
     <section className="df-plp">
+      <Head>
+        <title>{pageTitle}</title>
+        <meta name="description" content={pageDesc} />
+        <meta property="og:title" content={pageTitle} />
+      </Head>
       <div className="df-container">
         <header className="df-plp-head">
           <h1>{title}</h1>
@@ -146,6 +176,7 @@ export default function ShopPage() {
         <div className="df-plp-toolbar">
           <form className="df-plp-search" onSubmit={submitSearch}>
             <input
+              ref={searchInputRef}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search products"
@@ -183,8 +214,8 @@ export default function ShopPage() {
                 {hasMenuFilter
                   ? "No products in this category yet."
                   : productType
-                    ? "No items for this type yet. Try All, or set Product type in POS."
-                    : "Mark items “Show on website” in POS to list them here."}
+                    ? "No items for this type yet. Try All or another filter."
+                    : "New pieces are on the way. Check back soon."}
               </p>
             </div>
           </div>

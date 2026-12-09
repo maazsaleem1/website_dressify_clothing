@@ -1,3 +1,4 @@
+import Head from "next/head";
 import { whatsAppUrl } from "../../helpers/whatsapp";
 
 export default function ContactPage() {
@@ -7,6 +8,14 @@ export default function ContactPage() {
 
   return (
     <div className="df-container" style={{ paddingBottom: "3.5rem" }}>
+      <Head>
+        <title>Contact | Dressify Mens Clothing</title>
+        <meta
+          name="description"
+          content="Contact Dressify Mens Clothing — sizing, orders, and support. WhatsApp +92 329 2176934. Cash on Delivery nationwide."
+        />
+        <meta property="og:title" content="Contact | Dressify Mens Clothing" />
+      </Head>
       <div className="df-page-title">
         <h1>Contact</h1>
         <p>Questions about an order or sizing? Reach us here.</p>

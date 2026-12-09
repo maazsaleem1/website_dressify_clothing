@@ -1,3 +1,4 @@
+import Head from "next/head";
 import Link from "next/link";
 import { useRouter } from "next/router";
 
@@ -9,6 +10,10 @@ export default function OrderSuccessPage() {
 
   return (
     <div className="df-container df-empty" style={{ padding: "4rem 1rem" }}>
+      <Head>
+        <title>Order Confirmed | Dressify Mens Clothing</title>
+        <meta name="robots" content="noindex" />
+      </Head>
       <h1
         style={{
           fontFamily: "var(--df-display)",

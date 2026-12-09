@@ -100,7 +100,11 @@ export default function SiteHeader() {
           </nav>
 
           <div className="df-header-actions">
-            <Link href="/shop" className="df-icon-btn" aria-label="Search">
+            <Link
+              href="/shop?focus=search"
+              className="df-icon-btn"
+              aria-label="Search"
+            >
               <span className="material-symbols-outlined" aria-hidden>
                 search
               </span>

@@ -1,12 +1,20 @@
+import Head from "next/head";
 import { useContext } from "react";
 import Link from "next/link";
 import CartContext from "../../helpers/cart";
 import { formatPrice, productImage } from "../../components/dressify/format";
+import {
+  amountToFreeShipping,
+  getShippingFee,
+} from "../../helpers/shipping";
 
 export default function CartPage() {
   const cart = useContext(CartContext);
   const items = cart?.state || [];
-  const total = cart?.cartTotal || 0;
+  const subtotal = cart?.cartTotal || 0;
+  const shipping = getShippingFee(subtotal);
+  const grandTotal = subtotal + shipping;
+  const toFree = amountToFreeShipping(subtotal);
 
   if (cart?.loading) {
     return (
@@ -18,6 +26,13 @@ export default function CartPage() {
 
   return (
     <section className="df-cart-page">
+      <Head>
+        <title>Shopping Bag | Dressify Mens Clothing</title>
+        <meta
+          name="description"
+          content="Review your Dressify shopping bag. Cash on Delivery across Pakistan. Free shipping on orders over Rs. 2,999."
+        />
+      </Head>
       <div className="df-container">
         <header className="df-cart-head">
           <div>
@@ -141,24 +156,30 @@ export default function CartPage() {
               <h2>Order summary</h2>
               <div className="df-summary-row">
                 <span>Subtotal</span>
-                <span>{formatPrice(total)}</span>
+                <span>{formatPrice(subtotal)}</span>
               </div>
               <div className="df-summary-row">
                 <span>Shipping</span>
-                <span className="df-muted">Calculated at checkout</span>
+                <span>
+                  {shipping === 0 ? "Free" : formatPrice(shipping)}
+                </span>
               </div>
               <div className="df-summary-row total">
                 <span>Total</span>
-                <span>{formatPrice(total)}</span>
+                <span>{formatPrice(grandTotal)}</span>
               </div>
               <p className="df-cart-note">
-                Free shipping on orders over Rs. 2,999. Cash on Delivery only.
-                available.
+                {toFree > 0
+                  ? `Add ${formatPrice(toFree)} more for FREE shipping. Cash on Delivery available.`
+                  : "Free shipping unlocked. Cash on Delivery available."}
               </p>
               <Link href="/checkout" className="df-btn df-btn-bag">
                 Checkout
               </Link>
-              <Link href="/shop" className="df-btn df-btn-outline df-cart-secondary">
+              <Link
+                href="/shop"
+                className="df-btn df-btn-outline df-cart-secondary"
+              >
                 Keep shopping
               </Link>
             </aside>
